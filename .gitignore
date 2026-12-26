@@ -1,0 +1,20 @@
+# Deny by default. Review each new public file before listing it here.
+*
+!/.gitignore
+!/README.md
+!/ensips/
+!/ensips/x.md
+!/schemas/
+!/schemas/collection.schema.json
+!/schemas/index.schema.json
+!/examples/
+!/examples/999-club.collection.json
+!/examples/3d-repeating.collection.json
+!/examples/en-5-letter-sample.collection.json
+!/examples/sample-index.json
+!/reference/
+!/reference/computeSetId.mjs
+!/reference/validateManifest.mjs
+!/reference/verify-vectors.mjs
+!/test-vectors/
+!/test-vectors/test-vectors.json

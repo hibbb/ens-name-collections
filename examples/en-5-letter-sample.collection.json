@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "setId": "0xe77424b93db877b70fca8e7c56aa0b88bdb8c1a5a8d15fa4b0a3455697b36476",
+  "name": "English 5-Letter Words (Illustrative Snapshot)",
+  "slug": "en-5-letter-sample",
+  "description": "Illustrative 5-entry snapshot demonstrating list mode and license metadata.",
+  "count": 5,
+  "normalization": {
+    "standard": "ensip-15",
+    "unicode": "16.0.0"
+  },
+  "scope": {
+    "tlds": ["eth"],
+    "labelDepth": 1
+  },
+  "definition": {
+    "type": "list",
+    "entries": [
+      "apple.eth",
+      "brain.eth",
+      "chain.eth",
+      "dream.eth",
+      "world.eth"
+    ]
+  },
+  "source": "https://example.org/wordlists/en-5-sample.txt",
+  "license": "CC0-1.0",
+  "updatedAt": "2026-12-25T00:00:00Z"
+}

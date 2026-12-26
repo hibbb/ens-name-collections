@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "setId": "0xb7e100dd4571b1588952daf335c56abab18a1ddd5a108a3023baf840f27fb78b",
+  "name": "3-Digit Repeating Numbers",
+  "slug": "3d-repeating",
+  "description": "The 10 repeating three-digit ASCII numeric .eth second-level names (000.eth through 999.eth).",
+  "count": 10,
+  "normalization": {
+    "standard": "ensip-15",
+    "unicode": "16.0.0"
+  },
+  "scope": {
+    "tlds": ["eth"],
+    "labelDepth": 1
+  },
+  "definition": {
+    "type": "list",
+    "entries": [
+      "000.eth",
+      "111.eth",
+      "222.eth",
+      "333.eth",
+      "444.eth",
+      "555.eth",
+      "666.eth",
+      "777.eth",
+      "888.eth",
+      "999.eth"
+    ]
+  },
+  "license": "CC0-1.0",
+  "updatedAt": "2026-12-25T00:00:00Z"
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ENS Name Collection Index v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "updatedAt", "collections"],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "publisher": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "collections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["setId", "name", "type", "count", "manifestUri"],
+        "properties": {
+          "setId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "type": {
+            "enum": ["rule", "list"]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "manifestUri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "manifestSha256": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          },
+          "subsetOf": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Publisher-declared proper subset parent setIds (A != B, count(A) < count(B)). Verified locally in two stages without adding public status fields.",
+            "items": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

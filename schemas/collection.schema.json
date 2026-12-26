@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ENS Name Collection Manifest v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "setId",
+    "name",
+    "count",
+    "normalization",
+    "scope",
+    "definition"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "setId": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 280
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "normalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["standard", "unicode"],
+      "properties": {
+        "standard": {
+          "const": "ensip-15"
+        },
+        "unicode": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tlds", "labelDepth"],
+      "properties": {
+        "tlds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "labelDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        }
+      }
+    },
+    "definition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "labelConstraints"],
+          "properties": {
+            "type": {
+              "const": "rule"
+            },
+            "labelConstraints": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["alphabet", "minLength", "maxLength"],
+              "properties": {
+                "alphabet": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+$",
+                  "minLength": 1,
+                  "maxLength": 36,
+                  "description": "Non-empty subset of ASCII [a-z0-9] with no duplicate characters (uniqueness enforced by validators; character ordering does not affect setId)."
+                },
+                "minLength": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "maxLength": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "re2Pattern": {
+                  "type": "string",
+                  "maxLength": 256,
+                  "description": "Optional RE2-compatible non-backtracking regex evaluated as a full-label match."
+                },
+                "palindrome": {
+                  "type": "boolean"
+                },
+                "exclude": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 3
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "list"
+            },
+            "entries": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 3
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name"],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 3
+                      },
+                      "labelhash": {
+                        "type": "string",
+                        "pattern": "^0x[0-9a-f]{64}$"
+                      },
+                      "namehash": {
+                        "type": "string",
+                        "pattern": "^0x[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "entriesUri": {
+              "type": "string",
+              "format": "uri"
+            },
+            "entriesSha256": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          },
+          "oneOf": [
+            {
+              "required": ["entries"],
+              "not": {
+                "anyOf": [
+                  { "required": ["entriesUri"] },
+                  { "required": ["entriesSha256"] }
+                ]
+              }
+            },
+            {
+              "required": ["entriesUri", "entriesSha256"],
+              "not": {
+                "required": ["entries"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "source": {
+      "type": "string",
+      "format": "uri"
+    },
+    "license": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "publisher": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "icon": {
+      "type": "string",
+      "format": "uri"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "deprecated": {
+      "type": "boolean"
+    },
+    "supersededBy": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    }
+  },
+  "if": {
+    "properties": {
+      "definition": {
+        "properties": {
+          "type": { "const": "rule" }
+        },
+        "required": ["type"]
+      }
+    },
+    "required": ["definition"]
+  },
+  "then": {
+    "properties": {
+      "scope": {
+        "properties": {
+          "labelDepth": { "const": 1 }
+        }
+      }
+    }
+  }
+}

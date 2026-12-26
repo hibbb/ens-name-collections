@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "setId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457",
+  "name": "999 Club",
+  "slug": "999-club",
+  "description": "All 1,000 three-digit ASCII numeric .eth second-level names (000.eth through 999.eth).",
+  "count": 1000,
+  "normalization": {
+    "standard": "ensip-15",
+    "unicode": "16.0.0"
+  },
+  "scope": {
+    "tlds": ["eth"],
+    "labelDepth": 1
+  },
+  "definition": {
+    "type": "rule",
+    "labelConstraints": {
+      "alphabet": "0123456789",
+      "minLength": 3,
+      "maxLength": 3
+    }
+  }
+}

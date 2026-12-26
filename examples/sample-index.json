@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Community Sample Collection Index",
+  "publisher": "example.eth",
+  "updatedAt": "2026-12-25T00:00:00Z",
+  "collections": [
+    {
+      "setId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457",
+      "name": "999 Club",
+      "slug": "999-club",
+      "type": "rule",
+      "count": 1000,
+      "manifestUri": "ipfs://bafybeigexample999manifest",
+      "tags": ["numeric", "3-char"]
+    },
+    {
+      "setId": "0xb7e100dd4571b1588952daf335c56abab18a1ddd5a108a3023baf840f27fb78b",
+      "name": "3-Digit Repeating Numbers",
+      "slug": "3d-repeating",
+      "type": "list",
+      "count": 10,
+      "manifestUri": "ipfs://bafybeigexamplerepeatingmanifest",
+      "tags": ["numeric", "pattern"],
+      "subsetOf": [
+        "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457"
+      ]
+    },
+    {
+      "setId": "0xe77424b93db877b70fca8e7c56aa0b88bdb8c1a5a8d15fa4b0a3455697b36476",
+      "name": "English 5-Letter Words (Illustrative Snapshot)",
+      "slug": "en-5-letter-sample",
+      "type": "list",
+      "count": 5,
+      "manifestUri": "ipfs://bafybeigexampleen5manifest",
+      "tags": ["dictionary", "5-char"]
+    }
+  ]
+}
