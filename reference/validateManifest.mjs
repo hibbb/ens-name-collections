@@ -1,5 +1,5 @@
 /**
- * ENS Name Collections v1.0 (spec draft v0.2.2) — Reference Validation Layer.
+ * ENS Name Collections v1.0 (spec draft v0.2.3) — Reference Validation Layer.
  *
  * Keeps `computeSetId.mjs` pure and zero-dependency while providing:
  *   - `enumerateRule(manifest, options)`

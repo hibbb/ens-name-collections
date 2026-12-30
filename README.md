@@ -1,10 +1,10 @@
 # ENS Name Collections
 
-**[Read the draft ENSIP](ensips/x.md)** · [Motivation and use cases](docs/motivation.md) · Ecosystem track · Draft v0.2.2 · Schema v1.0
+**[Read the draft ENSIP](ensips/x.md)** · [Motivation and use cases](docs/motivation.md) · Ecosystem track · Draft v0.2.3 · Schema v1.0
 
-How can two marketplaces tell whether their “three-digit” collections cover the same ENS names? One might include `000.eth` through `999.eth`. Another might start at `100.eth`, leaving out 100 names.
+An expiry monitor, a marketplace, and an analytics dashboard may all track the same 1,000 three-digit `.eth` names. Registrations lapse and token IDs change. How can the three applications verify that they still cover exactly the same names?
 
-This proposal gives each finite collection a **`setId`** derived from its normalized members. A rule and an explicit list produce the same identifier when they describe the same names. Publishers can choose their own titles and ordering. Applications can compare collections without a central registry.
+Each application can compute a `setId` from the normalized members. A rule and an explicit list yield the same identifier when they describe the same names. This lets services reuse a query scope, compare reports, and check that a migration preserved membership.
 
 ## Try it locally
 

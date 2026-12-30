@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "specRevision": "v0.2.2",
+  "specRevision": "v0.2.3",
   "domainTag": "ENS-NAME-COLLECTION-V1\n",
   "hashAlgorithm": "SHA-256 (FIPS 180-4)",
   "vectors": [

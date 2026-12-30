@@ -12,19 +12,21 @@ track: Ecosystem
 
 ## Abstract
 
-This ENSIP defines a minimal, permissionless standard for representing finite sets of ENS names ("collections"), computing a deterministic content-derived identifier (`setId`) directly from a collection's normalized entries, and publishing multi-collection index files. Two collections share the same identity if and only if they contain the exact same normalized ENS names—regardless of publisher, display name, or entry order—enabling wallets, marketplaces, and indexers to interoperate without a centralized registry or core contract changes.
+This ENSIP defines a lightweight, permissionless standard for identifying finite collections of ENS names across applications, data sources, and time. A manifest describes a collection by a rule or an explicit list. Its deterministic identifier (`setId`) depends only on the normalized member set. An index lets applications discover and compare multiple collections.
+
+Applications can reuse the same collection for queries and analysis as registrations, ownership, and token identifiers change. No central registry or changes to the ENS protocol are required.
 
 ## Motivation
 
-By design, the ENS protocol defines an **unbounded, generative namespace**: almost any valid ENSIP-15 normalized label (and nested subdomain) can exist, so the protocol itself has no built-in notion of a finite "collection." In practice, however, wallets, marketplaces, and indexers need to reason over finite, deterministic subsets—whether mathematical patterns (like 3-digit ASCII numbers) or curated snapshots (like 5-letter English words).
+ENS provides an open-ended namespace. Applications often need to work with a finite part of it. A name manager monitoring expirations, a marketplace querying listings, and an analyst measuring registration rates may all refer to “three-digit names.” Before they can compare results, they need to establish whether they mean the same names. Including leading zeros, for example, changes the population from 900 to 1,000 second-level `.eth` names.
 
-Since late 2021, ENS communities and applications have grouped names into recognizable sets, yet because no shared standard exists:
+Membership can precede registration. A word on a curated list may never have been registered, so even a complete history of token mints cannot reveal every name the curator wants to monitor. Starting with the full list lets applications check availability and account for every candidate, including names for which a lookup failed.
 
-1. Different platforms often index different members under the same label (for example, disagreements over leading zeros such as `000.eth`–`999.eth` vs `100.eth`–`999.eth`, non-ASCII digits, Emoji lengths, or wordlist versions).
-2. Marketplaces lack an unambiguous, tamper-evident identifier for collection-level bids and floor tracking.
-3. Semantic sets (such as 5-letter English words) have no natural mathematical boundary, making silent list edits a risk for downstream consumers.
+Membership can also outlast a particular token. A name can remain in the same collection through wrapping, unwrapping, expiration, re-registration, and migration between ENS versions. In ENSv2, some permission changes can generate a new token ID even when the owner stays the same. Applications need to track the same names over time while resolving the relevant assets at each observation.
 
-Existing standards solve adjacent problems: ENSIP-15 standardizes name normalization, ENSIP-7 and ENSIP-24 provide contenthash and arbitrary data storage, ENSIP-27 defines organizational node metadata for individual nodes, and [ENSIP-29 (under review)](https://github.com/ensdomains/ensips/pull/85) proposes attestations for text records. The [ENS Package Manifest proposal](https://github.com/ensdomains/ensips/pull/80) describes software packages and their files. None defines a neutral, interoperable format for finite *sets* of names or their canonical content-derived identifier.
+Communities already share collections through rules, files, and APIs. A platform identifier has meaning within its own catalog. A file digest identifies a particular sequence of bytes. Neither alone lets independent applications verify that a generated list and a reordered CSV contain exactly the same names. Conversely, replacing one word in a dictionary can change membership without changing the title or count.
+
+A shared identifier derived from normalized members lets services reuse a verified query scope, analysts check that reports cover the same population, and applications verify that a migration preserved membership. Publishers remain free to choose their own lists. Consumers choose their sources, observation times, and counting policies.
 
 ## Specification
 
@@ -192,6 +194,10 @@ Publishers MAY optionally anchor a manifest or index URI on an ENS name via ENSI
 * **Length-Prefixed Flat Hash over Mandatory Merkle Tree**: Flat streaming SHA-256 requires O(1) memory, avoids tree-layout bikeshedding, and covers all off-chain alignment use cases. On-chain proof consumers may build a Merkle tree externally over the same canonically sorted byte sequence.
 * **RE2-Only Regex**: Prohibiting backtracking prevents ReDoS attacks when clients ingest third-party manifests.
 * **No Hardcoded Collections**: Keeping specific community clubs out of the normative specification preserves ENS DAO neutrality and avoids copyright issues with curated wordlists.
+
+### Relationship to Existing ENSIPs
+
+ENSIP-15 defines how to normalize individual names. This proposal uses those names to identify a set. ENSIP-27 describes individual nodes. ENSIP-7 and ENSIP-24 provide ways to publish or store data, and the proposed [ENSIP-29](https://github.com/ensdomains/ensips/pull/85) concerns attestations about text records. The [ENS Package Manifest proposal](https://github.com/ensdomains/ensips/pull/80) describes software packages and their files. None of these mechanisms specifies how to compare the membership of two independently published name collections.
 
 ## Backwards Compatibility
 
