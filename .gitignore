@@ -18,3 +18,6 @@
 !/reference/verify-vectors.mjs
 !/test-vectors/
 !/test-vectors/test-vectors.json
+
+!/docs/
+!/docs/motivation.md

@@ -1,6 +1,6 @@
 # ENS Name Collections
 
-**[Read the draft ENSIP](ensips/x.md)** · Ecosystem track · Draft v0.2.2 · Schema v1.0
+**[Read the draft ENSIP](ensips/x.md)** · [Motivation and use cases](docs/motivation.md) · Ecosystem track · Draft v0.2.2 · Schema v1.0
 
 How can two marketplaces tell whether their “three-digit” collections cover the same ENS names? One might include `000.eth` through `999.eth`. Another might start at `100.eth`, leaving out 100 names.
 
