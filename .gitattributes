@@ -1,0 +1,2 @@
+# Example digests cover the exact JSON bytes, including line endings.
+/examples/*.json text eol=lf

@@ -21,9 +21,9 @@ export const DOMAIN_TAG = 'ENS-NAME-COLLECTION-V1\n';
  *   )
  *
  * @param {string[]} normalizedNames
- * @returns {{ count: number, setId: string }}
+ * @returns {{ count: number, setId: string, entries: string[] }}
  */
-export function computeSetId(normalizedNames) {
+export function identifyMembers(normalizedNames) {
   if (!Array.isArray(normalizedNames) || normalizedNames.length === 0) {
     throw new Error('Collection entries must be a non-empty array.');
   }
@@ -35,6 +35,7 @@ export function computeSetId(normalizedNames) {
       throw new Error(`Invalid entry string: ${JSON.stringify(name)}`);
     }
     const buf = Buffer.from(name, 'utf8');
+    if (buf.toString('utf8') !== name) throw new Error('Invalid Unicode scalar sequence.');
     uniqueMap.set(name, buf);
   }
 
@@ -53,40 +54,15 @@ export function computeSetId(normalizedNames) {
   }
 
   return {
+    entries: sortedBuffers.map(buf => buf.toString('utf8')),
     count: sortedBuffers.length,
     setId: '0x' + hasher.digest('hex'),
   };
 }
 
-/**
- * Detect cyclic `subsetOf` references in a Multi-Collection Index.
- * @param {{ setId: string, subsetOf?: string[] }[]} collections
- * @returns {boolean} true if a cycle exists
- */
-export function hasSubsetCycle(collections) {
-  const graph = new Map();
-  for (const col of collections) {
-    graph.set(col.setId, col.subsetOf ?? []);
-  }
-  const WHITE = 0, GRAY = 1, BLACK = 2;
-  const state = new Map();
-
-  function dfs(node) {
-    const s = state.get(node) ?? WHITE;
-    if (s === GRAY) return true;
-    if (s === BLACK) return false;
-    state.set(node, GRAY);
-    for (const parent of graph.get(node) ?? []) {
-      if (dfs(parent)) return true;
-    }
-    state.set(node, BLACK);
-    return false;
-  }
-
-  for (const col of collections) {
-    if (dfs(col.setId)) return true;
-  }
-  return false;
+export function computeSetId(normalizedNames) {
+  const { count, setId } = identifyMembers(normalizedNames);
+  return { count, setId };
 }
 
 // CLI entry point: `node reference/computeSetId.mjs 000.eth 001.eth`

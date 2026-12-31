@@ -7,19 +7,10 @@
     "standard": "ensip-15",
     "unicode": "16.0.0"
   },
-  "scope": {
-    "tlds": [
-      "eth"
-    ],
-    "labelDepth": 1
-  },
-  "definition": {
-    "type": "list",
-    "entries": [
-      "00.eth",
-      "01.eth",
-      "10.eth",
-      "11.eth"
-    ]
-  }
+  "entries": [
+    "00.eth",
+    "01.eth",
+    "10.eth",
+    "11.eth"
+  ]
 }

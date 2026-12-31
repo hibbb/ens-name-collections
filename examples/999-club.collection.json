@@ -9,16 +9,6 @@
     "standard": "ensip-15",
     "unicode": "16.0.0"
   },
-  "scope": {
-    "tlds": ["eth"],
-    "labelDepth": 1
-  },
-  "definition": {
-    "type": "rule",
-    "labelConstraints": {
-      "alphabet": "0123456789",
-      "minLength": 3,
-      "maxLength": 3
-    }
-  }
+  "entriesUri": "https://example.org/999-club.entries.json",
+  "entriesSha256": "0xb1e4271138c63512355f269e86ffe9b47b912d44d0e57a4ca8637b480b705831"
 }

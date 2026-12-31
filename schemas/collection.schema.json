@@ -5,12 +5,10 @@
   "additionalProperties": false,
   "required": [
     "schemaVersion",
-    "setId",
     "name",
-    "count",
     "normalization",
-    "scope",
-    "definition"
+    "count",
+    "setId"
   ],
   "properties": {
     "schemaVersion": {
@@ -41,7 +39,10 @@
     "normalization": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["standard", "unicode"],
+      "required": [
+        "standard",
+        "unicode"
+      ],
       "properties": {
         "standard": {
           "const": "ensip-15"
@@ -51,145 +52,6 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         }
       }
-    },
-    "scope": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["tlds", "labelDepth"],
-      "properties": {
-        "tlds": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "labelDepth": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 8
-        }
-      }
-    },
-    "definition": {
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type", "labelConstraints"],
-          "properties": {
-            "type": {
-              "const": "rule"
-            },
-            "labelConstraints": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["alphabet", "minLength", "maxLength"],
-              "properties": {
-                "alphabet": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9]+$",
-                  "minLength": 1,
-                  "maxLength": 36,
-                  "description": "Non-empty subset of ASCII [a-z0-9] with no duplicate characters (uniqueness enforced by validators; character ordering does not affect setId)."
-                },
-                "minLength": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "maxLength": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "re2Pattern": {
-                  "type": "string",
-                  "maxLength": 256,
-                  "description": "Optional RE2-compatible non-backtracking regex evaluated as a full-label match."
-                },
-                "palindrome": {
-                  "type": "boolean"
-                },
-                "exclude": {
-                  "type": "array",
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string",
-                    "minLength": 3
-                  }
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type"],
-          "properties": {
-            "type": {
-              "const": "list"
-            },
-            "entries": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "oneOf": [
-                  {
-                    "type": "string",
-                    "minLength": 3
-                  },
-                  {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["name"],
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "minLength": 3
-                      },
-                      "labelhash": {
-                        "type": "string",
-                        "pattern": "^0x[0-9a-f]{64}$"
-                      },
-                      "namehash": {
-                        "type": "string",
-                        "pattern": "^0x[0-9a-f]{64}$"
-                      }
-                    }
-                  }
-                ]
-              }
-            },
-            "entriesUri": {
-              "type": "string",
-              "format": "uri"
-            },
-            "entriesSha256": {
-              "type": "string",
-              "pattern": "^0x[0-9a-f]{64}$"
-            }
-          },
-          "oneOf": [
-            {
-              "required": ["entries"],
-              "not": {
-                "anyOf": [
-                  { "required": ["entriesUri"] },
-                  { "required": ["entriesSha256"] }
-                ]
-              }
-            },
-            {
-              "required": ["entriesUri", "entriesSha256"],
-              "not": {
-                "required": ["entries"]
-              }
-            }
-          ]
-        }
-      ]
     },
     "source": {
       "type": "string",
@@ -221,26 +83,54 @@
     "supersededBy": {
       "type": "string",
       "pattern": "^0x[0-9a-f]{64}$"
-    }
-  },
-  "if": {
-    "properties": {
-      "definition": {
-        "properties": {
-          "type": { "const": "rule" }
-        },
-        "required": ["type"]
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3
       }
     },
-    "required": ["definition"]
+    "entriesUri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "entriesSha256": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$"
+    }
   },
-  "then": {
-    "properties": {
-      "scope": {
-        "properties": {
-          "labelDepth": { "const": 1 }
-        }
+  "oneOf": [
+    {
+      "required": [
+        "entries"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "entriesUri"
+            ]
+          },
+          {
+            "required": [
+              "entriesSha256"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "required": [
+        "entriesUri",
+        "entriesSha256"
+      ],
+      "not": {
+        "required": [
+          "entries"
+        ]
       }
     }
-  }
+  ]
 }

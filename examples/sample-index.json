@@ -8,31 +8,35 @@
       "setId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457",
       "name": "999 Club",
       "slug": "999-club",
-      "type": "rule",
       "count": 1000,
-      "manifestUri": "ipfs://bafybeigexample999manifest",
-      "tags": ["numeric", "3-char"]
+      "manifestUri": "https://example.org/999-club.collection.json",
+      "tags": [
+        "numeric",
+        "3-char"
+      ],
+      "manifestSha256": "0x4d5e0cc6bf495057fa8007570cf073c4319a9b1ae3e0986a7a46ad56d680388c"
     },
     {
       "setId": "0xb7e100dd4571b1588952daf335c56abab18a1ddd5a108a3023baf840f27fb78b",
       "name": "3-Digit Repeating Numbers",
       "slug": "3d-repeating",
-      "type": "list",
       "count": 10,
-      "manifestUri": "ipfs://bafybeigexamplerepeatingmanifest",
-      "tags": ["numeric", "pattern"],
-      "subsetOf": [
-        "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457"
+      "manifestUri": "https://example.org/3d-repeating.collection.json",
+      "tags": [
+        "numeric",
+        "pattern"
       ]
     },
     {
       "setId": "0xe77424b93db877b70fca8e7c56aa0b88bdb8c1a5a8d15fa4b0a3455697b36476",
       "name": "English 5-Letter Words (Illustrative Snapshot)",
       "slug": "en-5-letter-sample",
-      "type": "list",
       "count": 5,
-      "manifestUri": "ipfs://bafybeigexampleen5manifest",
-      "tags": ["dictionary", "5-char"]
+      "manifestUri": "https://example.org/en-5-letter-sample.collection.json",
+      "tags": [
+        "dictionary",
+        "5-char"
+      ]
     }
   ]
 }

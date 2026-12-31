@@ -10,9 +10,7 @@ function schema(kind) {
 const collection = schema('collection');
 export const checkManifest = ajv.compile(collection);
 export const checkIndex = ajv.compile(schema('index'));
-export const checkEntries = ajv.compile(
-  collection.properties.definition.oneOf.find(s => s.properties.type.const === 'list').properties.entries
-);
+export const checkEntries = ajv.compile(collection.properties.entries);
 
 // JSON.parse validates syntax but discards repeated keys. In valid JSON only
 // object keys are followed by a colon. Compare their decoded values per object.

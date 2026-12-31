@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Mixed names",
+  "normalization": {
+    "standard": "ensip-15",
+    "unicode": "16.0.0"
+  },
+  "count": 3,
+  "setId": "0x80ef4f3bf551b28631d47def1f9b0cd2b61ee5c47a35e71d644e9b67485a1758",
+  "entries": [
+    "a.eth",
+    "b.a.eth",
+    "example.xyz"
+  ]
+}

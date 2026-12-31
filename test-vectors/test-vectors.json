@@ -1,370 +1,589 @@
 {
-  "schemaVersion": "1.0",
-  "specRevision": "v0.2.4",
   "domainTag": "ENS-NAME-COLLECTION-V1\n",
-  "hashAlgorithm": "SHA-256 (FIPS 180-4)",
+  "hashAlgorithm": "SHA-256",
   "vectors": [
     {
       "id": "TV-01",
-      "kind": "rule-manifest",
-      "scenario": "Complete 999 Club parsed from explicit alphabet/minLength/maxLength rule",
-      "inputManifestFile": "examples/999-club.collection.json",
-      "expectedStatus": "VALID",
+      "scenario": "999 Club",
+      "file": "examples/999-club.collection.json",
       "expectedCount": 1000,
-      "expectedSetId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457"
+      "expectedSetId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457",
+      "expectedStatus": "VALID"
     },
     {
       "id": "TV-02",
-      "kind": "rule-exclude",
-      "scenario": "999 Club minus 999.eth via rule exclude (silent tampering detection)",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x1b1c05c0465636e2f207204ce5cf9d6e1aeef4f0fd93f10a2e0a6cc0384b7433",
-        "name": "999 Club Minus 999",
-        "count": 999,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": {
-          "type": "rule",
-          "labelConstraints": {
-            "alphabet": "0123456789",
-            "minLength": 3,
-            "maxLength": 3,
-            "exclude": ["999.eth"]
-          }
-        }
-      },
-      "expectedStatus": "VALID",
-      "expectedCount": 999,
-      "expectedSetId": "0x1b1c05c0465636e2f207204ce5cf9d6e1aeef4f0fd93f10a2e0a6cc0384b7433"
+      "scenario": "Mixed names",
+      "file": "examples/mixed.collection.json",
+      "expectedCount": 3,
+      "expectedSetId": "0x80ef4f3bf551b28631d47def1f9b0cd2b61ee5c47a35e71d644e9b67485a1758",
+      "expectedStatus": "VALID"
     },
     {
       "id": "TV-03",
-      "kind": "hash",
-      "scenario": "Duplicate removal and order independence (['000.eth','000.eth','001.eth'] == ['001.eth','000.eth'])",
-      "entries": ["000.eth", "000.eth", "001.eth"],
-      "equivalentEntries": ["001.eth", "000.eth"],
-      "expectedCount": 2,
-      "expectedSetId": "0xa678a7c12f62e5ab5d29dc1a07910b79153b05d6adbeab60ed742ad6e5b3380e"
+      "scenario": "3-Digit Repeating Numbers",
+      "file": "examples/3d-repeating.collection.json",
+      "expectedCount": 10,
+      "expectedSetId": "0xb7e100dd4571b1588952daf335c56abab18a1ddd5a108a3023baf840f27fb78b",
+      "expectedStatus": "VALID"
     },
     {
-      "id": "TV-04a",
-      "kind": "hash",
-      "scenario": "Leading zero preserved ('007.eth')",
-      "entries": ["007.eth"],
-      "expectedCount": 1,
-      "expectedSetId": "0x64ead49b90ca4b66154a37d198bfc375d48ef8e06969617baa58266ba6d00843"
+      "id": "TV-04",
+      "scenario": "English 5-Letter Words (Illustrative Snapshot)",
+      "file": "examples/en-5-letter-sample.collection.json",
+      "expectedCount": 5,
+      "expectedSetId": "0xe77424b93db877b70fca8e7c56aa0b88bdb8c1a5a8d15fa4b0a3455697b36476",
+      "expectedStatus": "VALID"
     },
     {
-      "id": "TV-04b",
-      "kind": "hash",
-      "scenario": "No leading zero ('7.eth')",
-      "entries": ["7.eth"],
-      "expectedCount": 1,
-      "expectedSetId": "0xd896dd2a3326ccf8f8305270b0d06b45bc52fe1424c1e1b9dbc2317946006e43"
-    },
-    {
-      "id": "TV-05a",
-      "kind": "hash",
-      "scenario": "Concatenation ambiguity safety (['ab.eth','c.eth'])",
-      "entries": ["ab.eth", "c.eth"],
-      "expectedCount": 2,
-      "expectedSetId": "0x75a829463462a2989a5c2ea1c0aa958699866084575d3bc300ffe975471198d2"
-    },
-    {
-      "id": "TV-05b",
-      "kind": "hash",
-      "scenario": "Concatenation ambiguity safety (['a.eth','bc.eth'])",
-      "entries": ["a.eth", "bc.eth"],
-      "expectedCount": 2,
-      "expectedSetId": "0x833b248c4a61fd261748a93de7c5b5c6141b11b3ea90ec5e96bf261911aa5d54"
+      "id": "TV-05",
+      "scenario": "Binary pairs",
+      "file": "examples/binary-pairs.list.json",
+      "expectedCount": 4,
+      "expectedSetId": "0x8b6b72ff41748ea7b9bf4fe3104dedff60b8f199f43026e2f9a6a4f494111680",
+      "expectedStatus": "VALID"
     },
     {
       "id": "TV-06",
-      "kind": "rule-alphabet-order",
-      "scenario": "Alphabet character order does not affect setId ('9876543210' == '0123456789')",
-      "alphabetVariant": "9876543210",
-      "expectedStatus": "VALID",
-      "expectedCount": 1000,
-      "expectedSetId": "0x06c904b2ede24bd826ce683baf10d28283643d3f3380288e3026038f7a098457"
-    },
-    {
-      "id": "TV-07a",
-      "kind": "authoring-normalize",
-      "scenario": "Authoring-time normalization converts ['APPLE.eth','apple.eth'] to ['apple.eth'] (count=1)",
-      "rawEntries": ["APPLE.eth", "apple.eth"],
-      "expectedNormalized": ["apple.eth"],
-      "expectedCount": 1,
-      "expectedSetId": "0x88bffbe74111d876e66502eb7df73bfcb3d280ff0cb37cf98222908b2a7912cc"
-    },
-    {
-      "id": "TV-07b",
-      "kind": "validation-reject",
-      "scenario": "Published manifest validation rejects unnormalized 'APPLE.eth'",
-      "inputManifest": {
+      "scenario": "Repeated and reordered names",
+      "manifest": {
         "schemaVersion": "1.0",
-        "setId": "0x88bffbe74111d876e66502eb7df73bfcb3d280ff0cb37cf98222908b2a7912cc",
-        "name": "Unnormalized Uppercase Test",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": { "type": "list", "entries": ["APPLE.eth"] }
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "001.eth",
+          "000.eth",
+          "001.eth"
+        ],
+        "count": 2,
+        "setId": "0xa678a7c12f62e5ab5d29dc1a07910b79153b05d6adbeab60ed742ad6e5b3380e"
       },
-      "expectedStatus": "INVALID",
-      "expectedCode": "UNNORMALIZED_NAME"
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-07",
+      "scenario": "Same distinct members",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "000.eth",
+          "001.eth"
+        ],
+        "count": 2,
+        "setId": "0xa678a7c12f62e5ab5d29dc1a07910b79153b05d6adbeab60ed742ad6e5b3380e"
+      },
+      "expectedStatus": "VALID"
     },
     {
       "id": "TV-08",
-      "kind": "validation-reject",
-      "scenario": "Published manifest validation rejects invalid underscore name 'foo_bar.eth'",
-      "inputManifest": {
+      "scenario": "Replacement at equal count",
+      "manifest": {
         "schemaVersion": "1.0",
-        "setId": "0x0000000000000000000000000000000000000000000000000000000000000001",
-        "name": "Invalid Underscore Test",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "000.eth",
+          "002.eth"
+        ],
+        "count": 2,
+        "setId": "0xf9de99f395b944cc6424dd75af8bf93a720f9b6c161fa6cc464c34d9d78b162d"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-09",
+      "scenario": "UTF-8 ordering and length",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "😀.eth",
+          "\u4e2d.eth",
+          "é.eth",
+          "a.eth",
+          "é.eth"
+        ],
+        "count": 4,
+        "setId": "0x09fab674a16c9da8223bccb5e20fd2c87dd46e8688ff7a92bf9b74609476760a"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-10",
+      "scenario": "ZWJ emoji",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "👨‍👩‍👧.eth"
+        ],
         "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": { "type": "list", "entries": ["foo_bar.eth"] }
+        "setId": "0x23ea888ba233c2b154fea5924588ebd788205d1ee2af48f7550ad5925a95b4b4"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-11",
+      "scenario": "Leading underscore",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "_foo.eth"
+        ],
+        "count": 1,
+        "setId": "0x5f5b608980af4ff965b41579fdd894bd69f1a694890c404616cb4cec891e3348"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-12",
+      "scenario": "Deep subdomain",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.b.c.d.e.f.g.h.i.j.eth"
+        ],
+        "count": 1,
+        "setId": "0x0adb01b885214ac0dd6002ae33fbfbc947a3b36976096473379d62c55f727357"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-13",
+      "scenario": "Unicode 17 name with matching data",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "17.0.0"
+        },
+        "entries": [
+          "🫪.eth"
+        ],
+        "count": 1,
+        "setId": "0x7f7ce38d175993477405de264a6645f421aaef9e83e47b93dd0e4fd0a751fc4f"
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-14",
+      "scenario": "Same name rejected under Unicode 16",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "🫪.eth"
+        ],
+        "count": 1,
+        "setId": "0x7f7ce38d175993477405de264a6645f421aaef9e83e47b93dd0e4fd0a751fc4f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "ENSIP15_REJECTED"
+    },
+    {
+      "id": "TV-15",
+      "scenario": "Unknown Unicode version",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "99.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "UNVERIFIED",
+      "expectedCode": "UNSUPPORTED_UNICODE_VERSION"
+    },
+    {
+      "id": "TV-16",
+      "scenario": "Uppercase member",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "A.eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
       },
       "expectedStatus": "INVALID",
       "expectedCode": "UNNORMALIZED_NAME"
     },
     {
-      "id": "TV-09",
-      "kind": "emoji-list-mode",
-      "scenario": "Non-ASCII / ZWJ Emoji uses list mode in v1.0; returns UNVERIFIED without ENSIP-15 normalizer, VALID with matching normalizer",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x23ea888ba233c2b154fea5924588ebd788205d1ee2af48f7550ad5925a95b4b4",
-        "name": "Emoji List Mode Sample",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": { "type": "list", "entries": ["👨‍👩‍👧.eth"] }
-      },
-      "expectedStatusWithoutNormalizer": "UNVERIFIED",
-      "expectedStatusWithNormalizer": "VALID",
-      "expectedCount": 1,
-      "expectedSetId": "0x23ea888ba233c2b154fea5924588ebd788205d1ee2af48f7550ad5925a95b4b4"
-    },
-    {
-      "id": "TV-10a",
-      "kind": "validation-reject",
-      "scenario": "Out-of-scope TLD '000.com' rejected for scope={tlds:['eth'],labelDepth:1}",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x0000000000000000000000000000000000000000000000000000000000000002",
-        "name": "Wrong TLD Test",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": { "type": "list", "entries": ["000.com"] }
-      },
-      "expectedStatus": "INVALID",
-      "expectedCode": "OUT_OF_SCOPE"
-    },
-    {
-      "id": "TV-10b",
-      "kind": "validation-reject",
-      "scenario": "Out-of-scope subdomain '000.sub.eth' rejected for scope={tlds:['eth'],labelDepth:1}",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x0000000000000000000000000000000000000000000000000000000000000003",
-        "name": "Wrong Depth Test",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": { "type": "list", "entries": ["000.sub.eth"] }
-      },
-      "expectedStatus": "INVALID",
-      "expectedCode": "OUT_OF_SCOPE"
-    },
-    {
-      "id": "TV-11",
-      "kind": "ssot-mismatch",
-      "scenario": "Tampered labelhash fails closed when keccak256 verifier disagrees with normalized name",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x88bffbe74111d876e66502eb7df73bfcb3d280ff0cb37cf98222908b2a7912cc",
-        "name": "Tampered Labelhash Test",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": {
-          "type": "list",
-          "entries": [
-            {
-              "name": "apple.eth",
-              "labelhash": "0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
-            }
-          ]
-        }
-      },
-      "expectedStatus": "INVALID",
-      "expectedCode": "SSOT_LABELHASH_MISMATCH"
-    },
-    {
-      "id": "TV-12",
-      "kind": "list-exclusivity",
-      "scenario": "List mode rejects manifests supplying both inline entries and entriesSha256/entriesUri",
-      "inputManifest": {
-        "schemaVersion": "1.0",
-        "setId": "0x88bffbe74111d876e66502eb7df73bfcb3d280ff0cb37cf98222908b2a7912cc",
-        "name": "Non-Exclusive List Source Test",
-        "count": 1,
-        "normalization": { "standard": "ensip-15", "unicode": "16.0.0" },
-        "scope": { "tlds": ["eth"], "labelDepth": 1 },
-        "definition": {
-          "type": "list",
-          "entries": ["apple.eth"],
-          "entriesUri": "https://example.org/entries.json",
-          "entriesSha256": "0xf8f3a2a15147e7d0cf35debf606cf97fccc3b3fbe21427389234f2502341b528"
-        }
-      },
-      "expectedStatus": "INVALID",
-      "expectedCode": "DEFINITION_SOURCE_NOT_EXCLUSIVE"
-    },
-    {
-      "id": "TV-13",
-      "kind": "external-payload",
-      "scenario": "External JSON array validated by raw-byte SHA-256 and rejects UTF-8 BOM",
-      "rawJson": "[\"apple.eth\",\"brain.eth\"]",
-      "expectedEntriesSha256": "0xf8f3a2a15147e7d0cf35debf606cf97fccc3b3fbe21427389234f2502341b528",
-      "expectedSetId": "0x82bd0f58a47f56a030cb3565cb605013c4dc8995416724a8ae86306354cdd470",
-      "expectedBomStatus": "INVALID",
-      "expectedBomCode": "UTF8_BOM_FORBIDDEN"
-    },
-    {
-      "id": "TV-14",
-      "kind": "rule-constraints",
-      "scenario": "Rule mode rejects duplicate alphabet chars, minLength > maxLength, labelDepth > 1; returns UNVERIFIED over maxCandidates or unsupported Unicode",
-      "expectedDuplicateAlphabetCode": "DUPLICATE_ALPHABET_CHAR",
-      "expectedBadBoundsCode": "INVALID_LENGTH_BOUNDS",
-      "expectedDepthCode": "RULE_LABEL_DEPTH_UNSUPPORTED",
-      "expectedLimitCode": "RESOURCE_LIMIT_EXCEEDED",
-      "expectedUnicodeCode": "UNSUPPORTED_UNICODE_VERSION"
-    },
-    {
-      "id": "TV-15",
-      "kind": "subset-verification",
-      "scenario": "Two-stage subsetOf validation: cyclic -> INVALID, equal/non-proper -> INVALID, missing parent -> UNAVAILABLE (index stays VALID), valid inclusion -> VERIFIED",
-      "expectedCycleStatus": "INVALID",
-      "expectedNonProperStatus": "INVALID",
-      "expectedMissingParentStatus": "UNAVAILABLE",
-      "expectedVerifiedStatus": "VERIFIED"
-    },
-    {
-      "id": "TV-16",
-      "kind": "cross-platform-case",
-      "scenario": "Cross-platform '3-Digit' disagreement: Platform B (100.eth-999.eth, 900 names) differs from 999 Club (000.eth-999.eth, 1,000 names)",
-      "rangeStart": 100,
-      "rangeEnd": 999,
-      "expectedCount": 900,
-      "expectedSetId": "0xb20622cb826cfcf50ee0a8516e2d5916ff0042d911d1a6fdc94cfe854d75ceec"
-    },
-    {
       "id": "TV-17",
-      "kind": "audit-hardening",
-      "scenario": "Audit fixes: unique setId per single index, anchored re2Pattern with inline flags forbidden, normalized scope.tlds, unused valid exclude as no-op, and supersededBy != setId",
-      "expectedDuplicateIndexStatus": "INVALID",
-      "expectedInlineFlagCode": "RE2_INLINE_FLAGS_FORBIDDEN",
-      "expectedUnnormalizedTldCode": "UNNORMALIZED_TLD",
-      "expectedSelfSupersededCode": "SELF_SUPERSEDED",
-      "expectedUnusedExcludeStatus": "VALID",
-      "expectedAnchoredMatchCount": 10
-    },
-      {
-        "id": "TV-18",
-        "kind": "schema-constraints",
-        "nameLength": 128,
-        "expectedInvalid": "INVALID"
-      },
-      {
-        "id": "TV-19",
-        "kind": "duplicate-keys",
-        "external": "[{\"name\":\"b.eth\",\"n\\u0061me\":\"a.eth\"}]",
-        "expectedCode": "INVALID_JSON"
-      },
-      {
-        "id": "TV-20",
-        "kind": "unicode-version",
-        "entry": "🫪.eth",
-        "expected16": "INVALID",
-        "expected17": "VALID"
-      },
-      {
-        "id": "TV-21",
-        "kind": "manifest-binding",
-        "expectedMismatch": "SUMMARY_MISMATCH",
-        "expectedDigest": "MANIFEST_SHA256_MISMATCH"
-      },
-      {
-        "id": "TV-22",
-        "kind": "minimal-list-and-rule",
+      "scenario": "Unqualified label",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
         "entries": [
-          "00.eth",
-          "01.eth",
-          "10.eth",
-          "11.eth"
+          "alice"
         ],
-        "expectedSetId": "0x8b6b72ff41748ea7b9bf4fe3104dedff60b8f199f43026e2f9a6a4f494111680"
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
       },
-      {
-        "id": "TV-23",
-        "kind": "verified-list-export",
-        "missingEngine": "RE2_ENGINE_REQUIRED",
-        "missingHash": "KECCAK_REQUIRED"
+      "expectedStatus": "INVALID",
+      "expectedCode": "INVALID_DOMAIN_SYNTAX"
+    },
+    {
+      "id": "TV-18",
+      "scenario": "Empty label",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a..eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
       },
-      {
-        "id": "TV-24",
-        "kind": "optional-inclusion-and-local-limits",
-        "deferred": "DECLARED",
-        "exceeded": "RESOURCE_LIMIT_EXCEEDED"
+      "expectedStatus": "INVALID",
+      "expectedCode": "INVALID_DOMAIN_SYNTAX"
+    },
+    {
+      "id": "TV-19",
+      "scenario": "Empty list",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
       },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-20",
+      "scenario": "Wrong distinct count",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth",
+          "a.eth"
+        ],
+        "count": 2,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "COUNT_MISMATCH"
+    },
+    {
+      "id": "TV-21",
+      "scenario": "Different member",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "b.eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SET_ID_MISMATCH"
+    },
+    {
+      "id": "TV-22",
+      "scenario": "Object in string array",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          {
+            "name": "a.eth"
+          }
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-23",
+      "scenario": "Unknown property",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "alias": "title"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-24",
+      "scenario": "Self-reference",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "supersededBy": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SELF_SUPERSEDED"
+    },
     {
       "id": "TV-25",
-      "kind": "version-dispatch",
-      "unsupported": [
-        "0.9",
-        "1.1",
-        "1.10",
-        "2.0"
-      ],
-      "malformed": [
-        null,
-        1,
-        true,
-        {},
-        [
-          "1.0"
+      "scenario": "Malformed version",
+      "manifest": {
+        "schemaVersion": "1.00",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
         ],
-        "",
-        "1",
-        "1.0.0",
-        "v1.0",
-        "1.00",
-        " 1.0",
-        "1.0\n"
-      ],
-      "expectedUnsupported": "UNVERIFIED",
-      "expectedMalformed": "INVALID"
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "INVALID_SCHEMA_VERSION"
     },
     {
       "id": "TV-26",
-      "kind": "closed-schema-and-reference-isolation",
-      "unknownField": "displayColor",
-      "unknownPredicate": "prefix",
-      "expectedRelation": "UNAVAILABLE"
+      "scenario": "Unsupported document version",
+      "manifest": {
+        "schemaVersion": "1.1"
+      },
+      "expectedStatus": "UNVERIFIED",
+      "expectedCode": "UNSUPPORTED_SCHEMA_VERSION"
     },
     {
       "id": "TV-27",
-      "kind": "lossless-snapshot",
-      "mixedDepth": [
-        "a.eth",
-        "b.a.eth"
-      ],
-      "expectedFailure": "OUT_OF_SCOPE",
-      "expectedVersion": "1.0"
+      "scenario": "Duplicate key after escape decoding",
+      "rawManifest": "{\"n\\u0061me\":\"test\",\"schemaVersion\":\"1.0\",\"name\":\"Sample\",\"normalization\":{\"standard\":\"ensip-15\",\"unicode\":\"16.0.0\"},\"entries\":[\"a.eth\"],\"count\":1,\"setId\":\"0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f\"}",
+      "expectedStatus": "INVALID",
+      "expectedCode": "INVALID_JSON"
+    },
+    {
+      "id": "TV-28",
+      "scenario": "External bytes match inline",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesUri": "https://example.org/names.json",
+        "entriesSha256": "0x492d55c2aa4425a4870128d4c54f2c294ef30408c5b0dc896029f87a37922ed3"
+      },
+      "rawEntries": "[\"a.eth\"]",
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-29",
+      "scenario": "Missing external file",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesUri": "https://example.org/names.json",
+        "entriesSha256": "0x492d55c2aa4425a4870128d4c54f2c294ef30408c5b0dc896029f87a37922ed3"
+      },
+      "expectedStatus": "UNVERIFIED",
+      "expectedCode": "EXTERNAL_PAYLOAD_UNAVAILABLE"
+    },
+    {
+      "id": "TV-30",
+      "scenario": "One extra byte",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesUri": "https://example.org/names.json",
+        "entriesSha256": "0x492d55c2aa4425a4870128d4c54f2c294ef30408c5b0dc896029f87a37922ed3"
+      },
+      "rawEntries": "[\"a.eth\"] ",
+      "expectedStatus": "INVALID",
+      "expectedCode": "ENTRIES_SHA256_MISMATCH"
+    },
+    {
+      "id": "TV-31",
+      "scenario": "Conflicting member sources",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesUri": "https://example.org/names.json",
+        "entriesSha256": "0x492d55c2aa4425a4870128d4c54f2c294ef30408c5b0dc896029f87a37922ed3",
+        "entries": [
+          "a.eth"
+        ]
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-32",
+      "scenario": "Missing file digest",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesUri": "https://example.org/names.json"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-33",
+      "scenario": "Missing URI",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "entriesSha256": "0x492d55c2aa4425a4870128d4c54f2c294ef30408c5b0dc896029f87a37922ed3"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-34",
+      "scenario": "No member source",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "count": 1,
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-35",
+      "scenario": "No count",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f"
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
     }
   ]
 }

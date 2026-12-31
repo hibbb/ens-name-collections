@@ -66,6 +66,6 @@ Once each side has computed its identifier, the two services can check whether m
 
 ## What the proposal standardizes
 
-A **manifest** describes members using a deterministic rule or an explicit list. The **`setId`** depends only on the normalized, deduplicated names. An **index** helps applications discover manifests and recognize identical sets across publishers.
+A **manifest** lists full names inline or points to a file containing them and includes its byte digest. The **`setId`** depends only on the normalized, deduplicated names. An **index** helps applications discover manifests and recognize identical sets across publishers.
 
-Anyone can publish a collection. Each application decides which sources to trust and must obtain or generate the members to verify the identifier. A `setId` alone cannot reconstruct a list. Communities remain free to choose their own categories, and applications retain control of registration checks, ownership lookups, pricing, and analytics. No central registry or changes to ENS contracts are required.
+Anyone can publish a collection. Each application chooses its sources and verifies the complete list. It can independently generate an expected set and compare identifiers to check coverage. A `setId` alone cannot reconstruct a list. Communities remain free to choose their own categories, and applications retain control of registration checks, ownership lookups, pricing, and analytics. No central registry or changes to ENS contracts are required.

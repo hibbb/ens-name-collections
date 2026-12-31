@@ -1,6 +1,7 @@
 # Deny by default. Review each new public file before listing it here.
 *
 !/.gitignore
+!/.gitattributes
 !/README.md
 !/ensips/
 !/ensips/x.md
@@ -8,11 +9,15 @@
 !/schemas/collection.schema.json
 !/schemas/index.schema.json
 !/examples/
+!/examples/999-club.entries.json
+!/examples/mixed.collection.json
+!/examples/binary-pairs.list.json
 !/examples/999-club.collection.json
 !/examples/3d-repeating.collection.json
 !/examples/en-5-letter-sample.collection.json
 !/examples/sample-index.json
 !/reference/
+!/reference/generate.mjs
 !/reference/computeSetId.mjs
 !/reference/validateManifest.mjs
 !/reference/verify-vectors.mjs
@@ -25,5 +30,3 @@
 !/package.json
 !/package-lock.json
 !/reference/validationInput.mjs
-!/examples/binary-pairs.list.json
-!/examples/binary-pairs.rule.json
