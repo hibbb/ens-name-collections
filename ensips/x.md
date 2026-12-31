@@ -42,7 +42,21 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
   2. Collection definitions are chosen freely by publishers.
   3. Collection trust is decided independently by consumers.
 
+#### Minimum interoperability
+
+A reader can start with one manifest containing inline strings. It checks the schema, normalization and scope, then recomputes `count` and the full `setId`. No index, network access, rule engine or on-chain lookup is needed. Readers SHOULD document their supported forms. If a required check is unavailable and no violation is established, they MUST return `UNVERIFIED` without treating partial results as membership evidence.
+
+Publishers SHOULD use strings by default and omit derived hashes unless a consumer needs them. Simple rules remain useful for large regular sets. For complex filters, publishers SHOULD run the filter at authoring time and distribute the resulting list. When converting a published definition, validate it first and verify the exported list independently. The members, count and ID MUST agree before claiming equivalence.
+
 ### 2. Canonical Entry Normalization and Validation States
+
+Manifests, indexes and external lists MUST use UTF-8 JSON without a BOM. Within each object, keys MUST be unique after escape decoding. Validators MUST detect and reject duplicates before discarding any occurrence. Repeated list members still follow the deduplication rules in Section 3.
+
+For an expected manifest or index, validators MUST read the top-level `schemaVersion` before applying a schema. It is a `major.minor` string of two nonnegative decimal integers without leading zeros. A missing or malformed version is `INVALID`. For a well-formed but unsupported version, validators MUST return `UNVERIFIED` without interpreting the document under another version, executing rules or exporting members. Match versions exactly, even within a major version.
+
+Validators MUST enforce the applicable schema, measure string lengths in Unicode code points and assert the `uri` and `date-time` formats. External lists MUST satisfy the same array constraints as inline `entries`. Violations are `INVALID`.
+
+Before checking TLDs, generated names, exclusions or list members, validators MUST establish that the ENSIP-15 data in use matches the declared Unicode version. If they cannot, they MUST return `UNVERIFIED` without substituting another version.
 
 #### Authoring Time vs. Validation Time
 
@@ -106,13 +120,13 @@ Rule mode in v1.0 is deliberately constrained to guarantee that any two independ
   * `alphabet` (string, REQUIRED): Non-empty subset of ASCII lowercase letters and digits (`^[a-z0-9]+$`, length 1–36) with **no duplicate characters**. Character ordering inside `alphabet` does NOT affect the resulting `setId`.
   * `minLength` (integer, REQUIRED): Minimum label length (`>= 1`).
   * `maxLength` (integer, REQUIRED): Maximum label length (`>= minLength`).
-  * `re2Pattern` (string, OPTIONAL): RE2-compatible non-backtracking regular expression using default case-sensitive, single-line semantics; inline mode flags (e.g., `(?i)`, `(?m)`, `(?s)`) MUST NOT be used. Validators MUST evaluate it as a **full-label match** by internally anchoring it as `^(?:pattern)$` against each candidate label. *(Open for community feedback: implementers are encouraged to weigh in on whether `re2Pattern` should be trimmed from v1.0 to avoid requiring RE2 dependencies, routing complex pattern sets to List Mode instead.)*
+  * `re2Pattern` (string, OPTIONAL): RE2-compatible non-backtracking regular expression using default case-sensitive, single-line semantics; inline mode flags (e.g., `(?i)`, `(?m)`, `(?s)`) MUST NOT be used. Readers evaluating rules MUST apply it as a **full-label match** by internally anchoring it as `^(?:pattern)$` against each candidate label.
   * `palindrome` (boolean, OPTIONAL): If `true`, retains only labels equal to their exact reverse.
   * `exclude` (string[], OPTIONAL): Array of unique, already-normalized full domain names within `scope` to remove after enumeration. Valid, normalized, in-scope entries that do not match the rule's generated set are harmless no-ops.
 
 Non-ASCII scripts, Emoji, hyphenated labels, and multi-label subdomains (`labelDepth > 1`) MUST use **List Mode** in v1.0. Because v1.0 rule labels are strictly ASCII `[a-z0-9]`, `lengthUnit` is omitted (1 character = 1 code point = 1 grapheme = 1 UTF-8 byte).
 
-Validators MUST execute rule enumeration in the following exact pipeline:
+Readers evaluating a rule MUST follow this pipeline. They MUST NOT skip an unsupported filter.
 
 1. Validate `scope.labelDepth === 1`, unique non-empty `scope.tlds`, unique non-empty `alphabet` within `[a-z0-9]`, and `1 <= minLength <= maxLength`.
 2. Compute theoretical candidate space `|tlds| * sum_{L=minLength}^{maxLength} |alphabet|^L`. If this exceeds the validator's local `maxCandidates` budget, return `UNVERIFIED`.
@@ -134,6 +148,8 @@ List mode MUST provide **strictly one** of the following mutually exclusive sour
 
 Supplying both `entries` and either `entriesUri` or `entriesSha256` MUST be rejected as `INVALID`.
 
+A caller may supply external bytes directly. Retrieval is independent of validation. Missing bytes leave the list `UNVERIFIED`.
+
 * **External Payload Format**: The resource fetched from `entriesUri` MUST be a **UTF-8 (no BOM) non-empty JSON array** using the exact same item schema as inline `entries`.
 * **Raw-Byte Hashing**: `entriesSha256` (`0x`-prefixed lowercase hex) MUST equal the SHA-256 digest of the **raw fetched payload bytes** prior to UTF-8 decoding or JSON parsing.
 * **Item Schema**: Each element in `entries` is either a normalized `name` string or an object `{ "name": string, "labelhash"?: hex32, "namehash"?: hex32 }`.
@@ -145,7 +161,7 @@ Supplying both `entries` and either `entriesUri` or `entriesSha256` MUST be reje
 #### Optional Fields
 
 * `slug` (string): URL-safe lowercase hyphenated hint; NOT guaranteed globally unique.
-* `description` (string): Short plain-text summary (recommended `<= 280` characters).
+* `description` (string): Short plain-text summary (MUST NOT exceed 280 Unicode code points).
 * `source` (URI) & `license` (SPDX string): Strongly RECOMMENDED for `list` collections.
 * `publisher` (string): Maintainer ENS name.
 * `icon` / `homepage` (URI): Compatible with ENSIP-12 URI schemes for `icon`.
@@ -156,17 +172,22 @@ Supplying both `entries` and either `entriesUri` or `entriesSha256` MUST be reje
 
 * Within any entry object, `name` is the sole authoritative field. Optional `labelhash` (`keccak256(utf8(leftmostLabel))`) and `namehash` (ENSIP-1) are derived convenience fields. Validators MUST recompute and verify any provided derived fields (`setId`, `count`, `entriesSha256`, `labelhash`, `namehash`); on any mismatch, validators MUST return `INVALID` (fail-closed).
 * Token IDs from ENSv1 (`BaseRegistrarImplementation` / `NameWrapper`) and ENSv2 registries MUST NOT be used as canonical collection entry identifiers.
-* Applications MUST use the full 256-bit `setId` for database deduplication, cross-source merging, collection bids/offers, and cryptographic integrity checks.
-* Truncated prefixes of `setId` or `namehash` (e.g., 8–16 hex characters) MUST NOT be used as global primary keys, offer identifiers, or security-sensitive references; they MAY only be used as non-authoritative display hints or URL disambiguators.
+* When asserting collection identity, applications MUST compare the full 256-bit `setId`. Local database keys, URL layouts and order execution are application decisions.
+* A prefix of `setId` or `namehash` may aid display but MUST NOT serve as an authoritative identifier.
 
-### 6. Multi-Collection Index (`schemaVersion: "1.0"`)
+### 6. Optional Multi-Collection Index (`schemaVersion: "1.0"`)
 
-A collection index is a JSON catalog referencing multiple manifests. Its structure is defined in [`index.schema.json`](../schemas/index.schema.json). Validators MUST also check the semantic constraints below, including uniqueness by `setId`.
+A collection index is a JSON catalog referencing multiple manifests. Its structure is defined in [`index.schema.json`](../schemas/index.schema.json). Index validators MUST also check the semantic constraints below, including uniqueness by `setId`.
+
+Index validation includes Stage A for declared relationships. Consumers may defer Stage B until they rely on inclusion. A declaration alone never proves inclusion.
 
 * **Required**: `schemaVersion` (`"1.0"`), `name`, `updatedAt`, `collections[]`.
 * Each entry in `collections[]` MUST include `setId`, `name`, `type` (`"rule"` | `"list"`), `count`, and `manifestUri`. Within any **single** index document, `setId` values MUST be unique (duplicate `setId` entries MUST be rejected as `INVALID`).
 * Each entry MAY include `slug`, `manifestSha256`, `tags` (max 8 short labels), and `subsetOf` (array of parent `setId`s).
-* **Aggregation Rules**: When ingesting **multiple** indexes, entries sharing the same `setId` represent the identical member set and MAY be merged. Entries sharing a `name` or `slug` with differing `setId` values MUST be treated as distinct collections and MUST NOT be silently merged.
+
+A `VALID` index establishes only that the catalog itself passed validation. Before relying on an item for membership aggregation or inclusion checks, consumers MUST obtain its referenced manifest, check any `manifestSha256` against the raw bytes before parsing, and validate the manifest. The recomputed `setId` and `count` and the manifest's `definition.type` MUST match the item's `setId`, `count` and `type`, respectively. An invalid manifest or mismatch makes that reference `INVALID`. Missing data or incomplete verification leaves it `UNVERIFIED`. Neither outcome establishes membership or invalidates independent sources.
+
+* **Aggregation Rules**: When aggregating verified references from **multiple** indexes, entries sharing the same `setId` represent the identical member set and MAY be merged. Entries sharing a `name` or `slug` with differing `setId` values MUST be treated as distinct collections and MUST NOT be silently merged.
 
 #### `subsetOf` Proper-Subset Semantics and Two-Stage Verification
 
@@ -175,24 +196,20 @@ A collection index is a JSON catalog referencing multiple manifests. Its structu
 * `DECLARED`: Relation listed by publisher; verification not yet attempted.
 * `VERIFIED`: Stage A structural checks passed AND Stage B confirmed every member of `A` exists in `B` (`A ⊂ B`).
 * `INVALID`: Self-reference, cycle (including after merging multiple indexes), `count(A) >= count(B)` when parent is known, or Stage B discovered a member of `A` missing from `B`.
-* `UNAVAILABLE`: The parent `setId` is not present in the current index or its manifest could not be loaded/verified locally.
+* `UNAVAILABLE`: The parent `setId` is not present in the current index or an attempted check could not verify both references.
 
 **Two-Stage Verification**:
 1. **Stage A (Structural)**: Check `setId` format, array uniqueness, no self-reference, cycle detection across the index (and again after merging multiple indexes), and `count(A) < count(B)` whenever parent `B` is available in the index. If parent `B` is absent from a lightweight or cross-referencing index, mark the relation `UNAVAILABLE` (with a warning) rather than rejecting the index or child collection.
-2. **Stage B (On-Demand Inclusion)**: When both manifests are resolved and `VALID`, confirm `count(A) < count(B)` and every normalized entry of `A` is a member of `B`.
+2. **Stage B (On-Demand Inclusion)**: When both references are verified and their manifests are `VALID`, confirm `count(A) < count(B)` and every normalized entry of `A` is a member of `B`.
 
 An `INVALID` or `UNAVAILABLE` `subsetOf` relation MUST NOT invalidate an otherwise `VALID` individual collection manifest.
-
-### 7. Optional On-Chain Anchoring and Attestation
-
-Publishers MAY optionally anchor a manifest or index URI on an ENS name via ENSIP-7 (`contenthash`) or ENSIP-5 (`text`), or store the raw 32-byte `setId` via ENSIP-24 (`data`). For a URI published in a text record, third parties MAY attest to that record using the proposed [ENSIP-29](https://github.com/ensdomains/ensips/pull/85), currently under review. Applications independently determine which publishers or attesters to trust.
 
 ## Rationale
 
 * **Explicit `alphabet` + `labelDepth = 1` in Rule Mode**: Converts rule definitions from membership tests into unambiguous, finite, cross-language enumerations without complex constraint solvers. More expressive sets remain fully supported via List Mode.
 * **SHA-256 over Keccak-256 for `setId`**: SHA-256 is built into browsers (Web Crypto), Node.js, Python, Go, Rust, and content-addressing tooling without extra dependencies, while remaining accessible on-chain via EVM precompile `0x02`. Keccak-256 remains reserved for ENS-native `labelhash` and `namehash`.
-* **Length-Prefixed Flat Hash over Mandatory Merkle Tree**: Flat streaming SHA-256 requires O(1) memory, avoids tree-layout bikeshedding, and covers all off-chain alignment use cases. On-chain proof consumers may build a Merkle tree externally over the same canonically sorted byte sequence.
-* **RE2-Only Regex**: Prohibiting backtracking prevents ReDoS attacks when clients ingest third-party manifests.
+* **Flat encoding**: Once names are deduplicated and sorted, hashing needs constant extra space. Sorting and deduplication can require additional storage.
+* **Pattern rules**: RE2 limits matching cost. Publishing the expanded list lets readers verify the same members without a regex engine.
 * **No Hardcoded Collections**: Keeping specific community clubs out of the normative specification preserves ENS DAO neutrality and avoids copyright issues with curated wordlists.
 
 ### Relationship to Existing ENSIPs
@@ -201,14 +218,26 @@ ENSIP-15 defines how to normalize individual names. This proposal uses those nam
 
 ## Backwards Compatibility
 
-This ENSIP introduces no breaking changes to existing ENS contracts, resolvers, or ENSIPs. Anchoring collections on normalized domain names rather than contract-specific `tokenId`s ensures seamless compatibility across ENSv1 unwrapped `.eth` names (`uint256(labelhash)`), ENSv1 `NameWrapper` (`uint256(namehash)`), DNS names (ENSIP-17), and ENSv2 hierarchical `PermissionedRegistry` deployments.
+No ENS contract or resolver changes are required. A name can remain in a set through wrapping, re-registration or migration to ENSv2. Ownership, permissions and asset identifiers must still be resolved separately.
+
+### Version evolution
+
+Project releases track text and implementation changes. `schemaVersion` selects the document contract. `normalization.unicode` selects ENSIP-15 data. The V1 encoding in Section 3 determines identity. Identical normalized member bytes under that encoding retain their `setId` across other version changes.
+
+Version 1.0 remains closed. Undefined keys in closed objects are invalid even for display metadata. Editorial changes and implementation fixes need no new document version. Changes to allowed fields, defaults or membership semantics should define a new document version and migration path. A different identity encoding should use a distinct domain tag. Identifiers from different encoding domains are not directly interchangeable.
+
+### Interoperation across releases
+
+Readers MUST verify historical documents under their declared versions. Acceptance by an older tool is insufficient. Readers MUST NOT silently substitute normalization data or discard filters to resolve a mismatch.
+
+For older readers, publishers can provide a separate verified 1.0 list as described in Section 1. Preserve provenance, license and applicable constraints, and recompute byte digests for the new files. Keep each `setId` unique within an index. Publishers MUST decline equivalent conversion when representation would be lossy. For example, splitting `a.eth` and `b.a.eth` across two single-depth lists loses the original collection's single identity.
 
 ## Security Considerations
 
-* **Silent Tampering / Offer Rugging**: Marketplaces supporting collection offers MUST bind offers to the full 256-bit `setId`, never to a mutable URL or `slug`.
+* **Mutable references**: A URL or slug can change. An offer referencing a collection should bind the full `setId` and check asset eligibility separately.
 * **Truncation Collisions**: Per the birthday bound, an 8-hex-character (32-bit) prefix yields a ~1.16% collision probability at 10,000 items and ~68.8% at 100,000 items. Applications MUST NOT rely on truncated hashes for uniqueness.
 * **Unicode Confusables**: Rejecting unnormalized entries at validation time and restricting v1.0 rule mode to explicit ASCII `[a-z0-9]` prevents lookalike digits (e.g., Arabic-Indic digits) or zero-width characters from infiltrating ASCII sets.
-* **ReDoS & Resource Exhaustion**: Validators MUST use linear-time regex engines (RE2 semantics) and enforce sensible local limits on `maxCandidates`, `entries` download size, and UTF-8 JSON parsing (rejecting BOM).
+* **Resource limits**: Readers MUST bound work and memory for the features they use. Limit input bytes, list and index sizes, candidate counts and label lengths. Stop with `UNVERIFIED` when a local budget is exceeded. Pattern evaluation requires a linear-time RE2 engine.
 * **Dataset Copyright**: Manifest authors bear sole responsibility for ensuring referenced wordlists comply with applicable licenses.
 
 ## Appendix A: Informative Examples
@@ -318,6 +347,10 @@ This ENSIP introduces no breaking changes to existing ENS contracts, resolvers, 
   ]
 }
 ```
+
+## Appendix B: Optional Publication and Attestation (Informative)
+
+Publishers can anchor a manifest or index URI on an ENS name via ENSIP-7 (`contenthash`) or ENSIP-5 (`text`), or store the raw 32-byte `setId` via ENSIP-24 (`data`). For a URI published in a text record, third parties can attest to that record using the proposed [ENSIP-29](https://github.com/ensdomains/ensips/pull/85), currently under review. Applications independently determine which publishers or attesters to trust.
 
 ## Copyright
 

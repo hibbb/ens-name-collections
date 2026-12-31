@@ -1,5 +1,5 @@
 /**
- * ENS Name Collections v1.0 (spec draft v0.2.3) — Reference Validation Layer.
+ * ENS Name Collections v1.0 (spec draft v0.2.4) — Reference Validation Layer.
  *
  * Keeps `computeSetId.mjs` pure and zero-dependency while providing:
  *   - `enumerateRule(manifest, options)`
@@ -8,39 +8,27 @@
  *   - `validateIndex(indexDoc, options)` -> Stage A structural checks + local subsetOf states
  *   - `verifySubsetRelation(childEntries, parentEntries)` -> Stage B proper-subset check
  *
- * Production apps SHOULD inject `@adraffy/ens-normalize` for `normalize`,
+ * Production apps SHOULD inject `@adraffy/ens-normalize` with exactly one supportedUnicodeVersions entry,
  * a linear-time RE2 engine for `re2Test`, and keccak256 helpers for
  * `computeLabelhash` / `computeNamehash` when verifying derived entry hashes.
  */
 
+import { checkManifest, checkIndex, checkEntries, parseBytes } from './validationInput.mjs';
 import crypto from 'node:crypto';
 import { computeSetId, hasSubsetCycle } from './computeSetId.mjs';
 
+// Local ceilings are implementation choices, never fields in a manifest.
+function limit(resource) {
+  return { status: 'UNVERIFIED', code: 'RESOURCE_LIMIT_EXCEEDED', message: resource + ' exceeds local budget.' };
+}
+
+function tooLarge(bytes, options) {
+  return bytes.byteLength > (options.maxBytes ?? 32 * 1024 * 1024);
+}
+
 const HEX32_RE = /^0x[0-9a-f]{64}$/;
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SEMVER_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const ALPHABET_RE = /^[a-z0-9]+$/;
 const ASCII_LABEL_RE = /^[a-z0-9]+$/;
-
-const MANIFEST_ALLOWED_KEYS = new Set([
-  'schemaVersion',
-  'setId',
-  'name',
-  'slug',
-  'description',
-  'count',
-  'normalization',
-  'scope',
-  'definition',
-  'source',
-  'license',
-  'publisher',
-  'icon',
-  'homepage',
-  'updatedAt',
-  'deprecated',
-  'supersededBy',
-]);
 
 const RULE_CONSTRAINT_KEYS = new Set([
   'alphabet',
@@ -51,25 +39,31 @@ const RULE_CONSTRAINT_KEYS = new Set([
   'exclude',
 ]);
 
-const INDEX_ALLOWED_KEYS = new Set([
-  'schemaVersion',
-  'name',
-  'publisher',
-  'updatedAt',
-  'collections',
-]);
+// A single callback cannot assert support for multiple Unicode releases.
+function supports(version, options) {
+  const versions = options.supportedUnicodeVersions;
+  if (options.normalize !== undefined) {
+    return typeof options.normalize === 'function' && Array.isArray(versions) &&
+      versions.length === 1 && versions[0] === version;
+  }
+  // Built-in fast path covers only a restricted ASCII subset of Unicode 16.
+  return version === '16.0.0' && (!versions || versions.includes(version));
+}
 
-const INDEX_ITEM_KEYS = new Set([
-  'setId',
-  'name',
-  'slug',
-  'type',
-  'count',
-  'manifestUri',
-  'manifestSha256',
-  'tags',
-  'subsetOf',
-]);
+function unsupported(version) {
+  return { status: 'UNVERIFIED', code: 'UNSUPPORTED_UNICODE_VERSION',
+    message: `No matching normalizer for Unicode ${version}.` };
+}
+
+// Dispatch before interpreting any version-specific fields. Never coerce versions to numbers.
+function versionIssue(doc) {
+  const version = isPlainObject(doc) && Object.hasOwn(doc, 'schemaVersion') && doc.schemaVersion;
+  if (version === '1.0') return null;
+  if (typeof version !== 'string' || !/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version)) {
+    return { status: 'INVALID', code: 'INVALID_SCHEMA_VERSION', message: 'Expected a major.minor schemaVersion string.' };
+  }
+  return { status: 'UNVERIFIED', code: 'UNSUPPORTED_SCHEMA_VERSION', message: 'Unsupported document version.' };
+}
 
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -114,20 +108,12 @@ function checkScope(name, scope) {
 
 /**
  * Default normalization checker used when no external ENSIP-15 library is injected.
- * Handles pure ASCII `[a-z0-9.]+` deterministically; rejects uppercase/underscore/whitespace;
- * returns `{ status: 'UNVERIFIED' }` for non-ASCII names unless an `ensNormalize` function is provided.
+ * Handles pure ASCII `[a-z0-9.]+` deterministically; rejects uppercase, misplaced underscores and whitespace;
+ * returns `{ status: 'UNVERIFIED' }` for non-ASCII names unless a version-bound `normalize` function is provided.
  */
 function checkNormalizedName(name, unicodeVersion, options = {}) {
   if (!isValidDomainSyntax(name)) {
     return { status: 'INVALID', code: 'INVALID_DOMAIN_SYNTAX', message: `Invalid domain syntax: ${name}` };
-  }
-
-  if (options.supportedUnicodeVersions && !options.supportedUnicodeVersions.includes(unicodeVersion)) {
-    return {
-      status: 'UNVERIFIED',
-      code: 'UNSUPPORTED_UNICODE_VERSION',
-      message: `Unsupported Unicode version: ${unicodeVersion}`,
-    };
   }
 
   if (typeof options.normalize === 'function') {
@@ -153,19 +139,19 @@ function checkNormalizedName(name, unicodeVersion, options = {}) {
     return { status: 'VALID' };
   }
 
-  // Clearly invalid ASCII examples (uppercase, underscore, hyphen edge cases)
-  if (/^[ -~]+$/.test(name) && /[A-Z_]/.test(name)) {
+  // Clearly invalid ASCII examples (uppercase or misplaced underscores)
+  if (/^[ -~]+$/.test(name) && /[A-Z]|[a-z0-9]_/.test(name)) {
     return {
       status: 'INVALID',
       code: 'UNNORMALIZED_NAME',
-      message: `Entry "${name}" fails strict normalization (contains uppercase or underscore).`,
+      message: `Entry "${name}" fails strict normalization (contains uppercase or a misplaced underscore).`,
     };
   }
 
   return {
     status: 'UNVERIFIED',
     code: 'ENSIP15_NORMALIZER_REQUIRED',
-    message: `Non-ASCII entry "${name}" requires an ENSIP-15 normalizer for Unicode ${unicodeVersion}.`,
+    message: `Entry "${name}" requires an ENSIP-15 normalizer for Unicode ${unicodeVersion}.`,
   };
 }
 
@@ -189,9 +175,10 @@ export function normalizeEntriesForAuthoring(rawNames, normalize) {
  * Validate raw bytes of an external `entriesUri` JSON array payload.
  * Rejects UTF-8 BOM, computes raw-byte SHA-256 BEFORE parsing, and ensures non-empty array.
  */
-export function validateListPayloadBytes(rawBytes, expectedSha256) {
+export function validateListPayloadBytes(rawBytes, expectedSha256, options = {}) {
   const buf = Buffer.isBuffer(rawBytes) ? rawBytes : Buffer.from(rawBytes);
 
+  if (tooLarge(buf, options)) return limit('External list');
   if (!HEX32_RE.test(expectedSha256)) {
     return { status: 'INVALID', code: 'INVALID_SHA256_FORMAT', message: 'entriesSha256 must be 0x + 64 lowercase hex chars.' };
   }
@@ -210,52 +197,21 @@ export function validateListPayloadBytes(rawBytes, expectedSha256) {
     return { status: 'INVALID', code: 'UTF8_BOM_FORBIDDEN', message: 'External list payload MUST NOT contain a UTF-8 BOM.' };
   }
 
-  let text;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-  } catch {
-    return { status: 'INVALID', code: 'INVALID_UTF8', message: 'External list payload is not valid UTF-8.' };
-  }
-
   let parsed;
   try {
-    parsed = JSON.parse(text);
-  } catch {
-    return { status: 'INVALID', code: 'INVALID_JSON', message: 'External list payload is not valid JSON.' };
+    parsed = parseBytes(buf);
+  } catch (error) {
+    return { status: 'INVALID', code: error instanceof TypeError ? 'INVALID_UTF8' : 'INVALID_JSON', message: error.message };
   }
-
-  if (!Array.isArray(parsed) || parsed.length === 0) {
-    return { status: 'INVALID', code: 'INVALID_ENTRIES_ARRAY', message: 'External list payload MUST be a non-empty JSON array.' };
+  if (Array.isArray(parsed) && parsed.length > (options.maxEntries ?? 2_000_000)) return limit('List length');
+  if (!checkEntries(parsed)) {
+    return { status: 'INVALID', code: 'INVALID_ENTRIES_ARRAY', message: 'External items must satisfy the inline entries schema.' };
   }
-
   return { status: 'VALID', entries: parsed, entriesSha256: actualSha256 };
 }
 
 function validateScopeAndNormalization(manifest, options = {}) {
-  if (!isPlainObject(manifest.normalization)) {
-    return { status: 'INVALID', code: 'INVALID_NORMALIZATION', message: 'normalization must be an object.' };
-  }
-  const extraNorm = hasOnlyKeys(manifest.normalization, new Set(['standard', 'unicode']));
-  if (extraNorm) {
-    return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown normalization property: ${extraNorm}` };
-  }
-  if (manifest.normalization.standard !== 'ensip-15') {
-    return { status: 'INVALID', code: 'INVALID_NORMALIZATION_STANDARD', message: 'normalization.standard must be "ensip-15".' };
-  }
-  if (typeof manifest.normalization.unicode !== 'string' || !SEMVER_RE.test(manifest.normalization.unicode)) {
-    return { status: 'INVALID', code: 'INVALID_UNICODE_VERSION', message: 'normalization.unicode must be semver.' };
-  }
-
-  if (!isPlainObject(manifest.scope)) {
-    return { status: 'INVALID', code: 'INVALID_SCOPE', message: 'scope must be an object.' };
-  }
-  const extraScope = hasOnlyKeys(manifest.scope, new Set(['tlds', 'labelDepth']));
-  if (extraScope) {
-    return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown scope property: ${extraScope}` };
-  }
-  if (!Array.isArray(manifest.scope.tlds) || manifest.scope.tlds.length === 0) {
-    return { status: 'INVALID', code: 'INVALID_TLDS', message: 'scope.tlds must be a non-empty array.' };
-  }
+  if (!supports(manifest.normalization.unicode, options)) return unsupported(manifest.normalization.unicode);
   const tldSet = new Set();
   for (const tld of manifest.scope.tlds) {
     if (typeof tld !== 'string' || tld.length === 0 || tld.trim() !== tld || tld.includes('.') || tldSet.has(tld)) {
@@ -272,20 +228,16 @@ function validateScopeAndNormalization(manifest, options = {}) {
         return { status: 'INVALID', code: 'UNNORMALIZED_TLD', message: `TLD "${tld}" is not normalized (expected "${normTld}").` };
       }
     } else if (!ASCII_LABEL_RE.test(tld)) {
-      if (/^[ -~]+$/.test(tld) && /[A-Z_]/.test(tld)) {
+      if (/^[ -~]+$/.test(tld) && /[A-Z]|[a-z0-9]_/.test(tld)) {
         return { status: 'INVALID', code: 'UNNORMALIZED_TLD', message: `TLD "${tld}" must be normalized lowercase.` };
       }
       return {
         status: 'UNVERIFIED',
         code: 'ENSIP15_NORMALIZER_REQUIRED',
-        message: `Non-ASCII TLD "${tld}" requires an ENSIP-15 normalizer.`,
+        message: `TLD "${tld}" requires an ENSIP-15 normalizer.`,
       };
     }
     tldSet.add(tld);
-  }
-  const depth = manifest.scope.labelDepth;
-  if (!Number.isInteger(depth) || depth < 1 || depth > 8) {
-    return { status: 'INVALID', code: 'INVALID_LABEL_DEPTH', message: 'scope.labelDepth must be an integer 1..8.' };
   }
   return { status: 'VALID' };
 }
@@ -302,16 +254,12 @@ function validateScopeAndNormalization(manifest, options = {}) {
  * }} [options]
  */
 export function enumerateRule(manifest, options = {}) {
+  const problem = versionIssue(manifest);
+  if (problem) return problem;
   const maxCandidates = options.maxCandidates ?? 2_000_000;
   const { scope, normalization, definition } = manifest;
 
-  if (options.supportedUnicodeVersions && !options.supportedUnicodeVersions.includes(normalization.unicode)) {
-    return {
-      status: 'UNVERIFIED',
-      code: 'UNSUPPORTED_UNICODE_VERSION',
-      message: `Unsupported Unicode version: ${normalization.unicode}`,
-    };
-  }
+  if (!supports(normalization.unicode, options)) return unsupported(normalization.unicode);
 
   if (scope.labelDepth !== 1) {
     return {
@@ -348,7 +296,7 @@ export function enumerateRule(manifest, options = {}) {
   }
 
   if (re2Pattern !== undefined) {
-    if (typeof re2Pattern !== 'string' || re2Pattern.length > 256) {
+    if (typeof re2Pattern !== 'string' || [...re2Pattern].length > 256) {
       return { status: 'INVALID', code: 'INVALID_RE2_PATTERN', message: 're2Pattern must be a string (<= 256 chars).' };
     }
     // Forbid inline mode flags such as (?i), (?m), (?s), (?U), (?-i:...)
@@ -368,19 +316,15 @@ export function enumerateRule(manifest, options = {}) {
     }
   }
 
-  // Step 2: Estimate theoretical candidate space before enumerating
-  let totalLabels = 0n;
-  const base = BigInt(alphabet.length);
-  for (let len = minLength; len <= maxLength; len += 1) {
-    totalLabels += base ** BigInt(len);
-  }
-  const totalCandidates = totalLabels * BigInt(scope.tlds.length);
-  if (totalCandidates > BigInt(maxCandidates)) {
-    return {
-      status: 'UNVERIFIED',
-      code: 'RESOURCE_LIMIT_EXCEEDED',
-      message: `Candidate space ${totalCandidates.toString()} exceeds local maxCandidates (${maxCandidates}).`,
-    };
+  // Stop before computing a huge power or recursing on a single-letter alphabet.
+  if (maxLength > Math.min(options.maxLabelLength ?? 256, 1024)) return limit('Label length');
+  let candidates = 0;
+  let width = scope.tlds.length;
+  for (let len = 1; len <= maxLength; len++) {
+    width *= alphabet.length;
+    if (width > maxCandidates) return limit('Candidate space');
+    if (len >= minLength) candidates += width;
+    if (candidates > maxCandidates) return limit('Candidate space');
   }
 
   // Validate exclude list up front
@@ -465,98 +409,48 @@ export function enumerateRule(manifest, options = {}) {
  * Full validation for a published Single Collection Manifest v1.0.
  */
 export function validateManifest(manifest, options = {}) {
-  if (!isPlainObject(manifest)) {
-    return { status: 'INVALID', code: 'INVALID_MANIFEST', message: 'Manifest must be a JSON object.' };
-  }
-
-  const extraKey = hasOnlyKeys(manifest, MANIFEST_ALLOWED_KEYS);
-  if (extraKey) {
-    return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown manifest property: ${extraKey}` };
-  }
-
-  for (const req of ['schemaVersion', 'setId', 'name', 'count', 'normalization', 'scope', 'definition']) {
-    if (!Object.hasOwn(manifest, req)) {
-      return { status: 'INVALID', code: 'MISSING_REQUIRED_FIELD', message: `Missing required field: ${req}` };
+  const problem = versionIssue(manifest);
+  if (problem) return problem;
+  const items = manifest?.definition?.entries;
+  if (Array.isArray(items) && items.length > (options.maxEntries ?? 2_000_000)) return limit('List length');
+  if (!checkManifest(manifest)) {
+    // Keep the published vector diagnostics for conflicting sources and rule depth.
+    const d = manifest?.definition;
+    const otherBranch = d?.type === 'list' ? '/definition/oneOf/0/' : '/definition/oneOf/1/';
+    const issue = checkManifest.errors.find(e => !e.schemaPath.includes(otherBranch)) ?? checkManifest.errors[0];
+    let code = 'SCHEMA_VIOLATION';
+    if (d?.type === 'list' && 'entries' in d && ('entriesUri' in d || 'entriesSha256' in d)) {
+      code = 'DEFINITION_SOURCE_NOT_EXCLUSIVE';
+    } else if (d?.type === 'rule' && manifest.scope?.labelDepth !== 1) {
+      code = 'RULE_LABEL_DEPTH_UNSUPPORTED';
+    } else if (issue.keyword === 'additionalProperties') {
+      code = 'UNKNOWN_PROPERTY';
     }
+    return { status: 'INVALID', code, message: issue.instancePath + ' ' + issue.message };
   }
-
-  if (manifest.schemaVersion !== '1.0') {
-    return { status: 'INVALID', code: 'UNSUPPORTED_SCHEMA_VERSION', message: 'schemaVersion must be "1.0".' };
-  }
-  if (typeof manifest.setId !== 'string' || !HEX32_RE.test(manifest.setId)) {
-    return { status: 'INVALID', code: 'INVALID_SET_ID_FORMAT', message: 'setId must match ^0x[0-9a-f]{64}$.' };
-  }
-  if (typeof manifest.name !== 'string' || manifest.name.length < 1 || manifest.name.length > 128) {
-    return { status: 'INVALID', code: 'INVALID_NAME', message: 'name must be 1..128 chars.' };
-  }
-  if (manifest.slug !== undefined && (typeof manifest.slug !== 'string' || !SLUG_RE.test(manifest.slug))) {
-    return { status: 'INVALID', code: 'INVALID_SLUG', message: 'slug must be lowercase hyphenated ASCII.' };
-  }
-  if (!Number.isInteger(manifest.count) || manifest.count < 1) {
-    return { status: 'INVALID', code: 'INVALID_COUNT', message: 'count must be a positive integer.' };
-  }
-  if (manifest.supersededBy !== undefined) {
-    if (!HEX32_RE.test(manifest.supersededBy)) {
-      return { status: 'INVALID', code: 'INVALID_SUPERSEDED_BY', message: 'supersededBy must be a valid setId.' };
-    }
-    if (manifest.supersededBy === manifest.setId) {
-      return { status: 'INVALID', code: 'SELF_SUPERSEDED', message: 'supersededBy MUST NOT equal the manifest setId.' };
-    }
+  if (manifest.supersededBy === manifest.setId) {
+    return { status: 'INVALID', code: 'SELF_SUPERSEDED', message: 'supersededBy MUST NOT equal the manifest setId.' };
   }
 
   const snRes = validateScopeAndNormalization(manifest, options);
   if (snRes.status !== 'VALID') return snRes;
 
   const def = manifest.definition;
-  if (!isPlainObject(def) || (def.type !== 'rule' && def.type !== 'list')) {
-    return { status: 'INVALID', code: 'INVALID_DEFINITION', message: 'definition.type must be "rule" or "list".' };
+  if (options.inlineOnly && (def.type !== 'list' || !def.entries || def.entries.some(e => typeof e !== 'string'))) {
+    return { status: 'UNVERIFIED', code: 'INLINE_STRINGS_REQUIRED', message: 'Reader supports inline string lists only.' };
   }
 
   let candidateEntries;
 
   if (def.type === 'rule') {
-    const extraDef = hasOnlyKeys(def, new Set(['type', 'labelConstraints']));
-    if (extraDef) {
-      return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown rule definition property: ${extraDef}` };
-    }
     const enumRes = enumerateRule(manifest, options);
     if (enumRes.status !== 'VALID') return enumRes;
     candidateEntries = enumRes.entries;
   } else {
-    const extraDef = hasOnlyKeys(def, new Set(['type', 'entries', 'entriesUri', 'entriesSha256']));
-    if (extraDef) {
-      return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown list definition property: ${extraDef}` };
-    }
-
-    const hasInline = Object.prototype.hasOwnProperty.call(def, 'entries');
-    const hasUri = Object.prototype.hasOwnProperty.call(def, 'entriesUri');
-    const hasSha = Object.prototype.hasOwnProperty.call(def, 'entriesSha256');
-
-    if (hasInline && (hasUri || hasSha)) {
-      return {
-        status: 'INVALID',
-        code: 'DEFINITION_SOURCE_NOT_EXCLUSIVE',
-        message: 'List definition MUST provide either inline entries OR entriesUri+entriesSha256, never both.',
-      };
-    }
-    if (!hasInline && !(hasUri && hasSha)) {
-      return {
-        status: 'INVALID',
-        code: 'MISSING_LIST_SOURCE',
-        message: 'List definition requires either entries OR both entriesUri and entriesSha256.',
-      };
-    }
-
     let rawItems;
-    if (hasInline) {
+    if (Object.hasOwn(def, 'entries')) {
       rawItems = def.entries;
-      if (!Array.isArray(rawItems) || rawItems.length === 0) {
-        return { status: 'INVALID', code: 'INVALID_ENTRIES_ARRAY', message: 'entries must be a non-empty array.' };
-      }
     } else {
-      if (typeof def.entriesUri !== 'string' || def.entriesUri.length === 0 || !HEX32_RE.test(def.entriesSha256)) {
-        return { status: 'INVALID', code: 'INVALID_ENTRIES_URI', message: 'entriesUri and valid entriesSha256 are required.' };
-      }
       if (!options.externalPayloads || !Object.hasOwn(options.externalPayloads, def.entriesUri)) {
         return {
           status: 'UNVERIFIED',
@@ -564,29 +458,14 @@ export function validateManifest(manifest, options = {}) {
           message: `Cannot fetch external entriesUri: ${def.entriesUri}`,
         };
       }
-      const payloadRes = validateListPayloadBytes(options.externalPayloads[def.entriesUri], def.entriesSha256);
+      const payloadRes = validateListPayloadBytes(options.externalPayloads[def.entriesUri], def.entriesSha256, options);
       if (payloadRes.status !== 'VALID') return payloadRes;
       rawItems = payloadRes.entries;
     }
 
     candidateEntries = [];
     for (const item of rawItems) {
-      let name;
-      let labelhash;
-      let namehash;
-      if (typeof item === 'string') {
-        name = item;
-      } else if (isPlainObject(item)) {
-        const extraItem = hasOnlyKeys(item, new Set(['name', 'labelhash', 'namehash']));
-        if (extraItem) {
-          return { status: 'INVALID', code: 'UNKNOWN_PROPERTY', message: `Unknown entry property: ${extraItem}` };
-        }
-        name = item.name;
-        labelhash = item.labelhash;
-        namehash = item.namehash;
-      } else {
-        return { status: 'INVALID', code: 'INVALID_ENTRY', message: 'Entry must be a string or object with name.' };
-      }
+      const { name, labelhash, namehash } = typeof item === 'string' ? { name: item } : item;
 
       const normRes = checkNormalizedName(name, manifest.normalization.unicode, options);
       if (normRes.status !== 'VALID') return normRes;
@@ -667,26 +546,85 @@ export function verifySubsetRelation(childEntries, parentEntries) {
   return { status: 'VERIFIED' };
 }
 
+// Byte entry points preserve information lost by ordinary JSON.parse.
+function decode(bytes, options) {
+  if (tooLarge(bytes, options)) return limit('Document');
+  try {
+    return { value: parseBytes(bytes) };
+  } catch (error) {
+    return { status: 'INVALID', code: 'INVALID_JSON', message: error.message };
+  }
+}
+
+export function validateManifestBytes(bytes, options = {}) {
+  const parsed = decode(bytes, options);
+  return parsed.status ? parsed : validateManifest(parsed.value, options);
+}
+
+// Publisher helper. Never export a partial result or carry over byte-level pins.
+export function exportInlineList(bytes, options = {}) {
+  const parsed = decode(bytes, options);
+  if (parsed.status) return parsed;
+  const input = validateManifest(parsed.value, options);
+  if (input.status !== 'VALID') return input;
+
+  const manifest = { ...parsed.value, definition: { type: 'list', entries: input.entries } };
+  const output = Buffer.from(JSON.stringify(manifest));
+  const checked = validateManifestBytes(output, { ...options, inlineOnly: true });
+  if (checked.status !== 'VALID') return checked;
+  if (checked.setId !== input.setId || checked.count !== input.count ||
+      checked.entries.some((name, i) => name !== input.entries[i])) {
+    return { status: 'INVALID', code: 'MEMBERSHIP_CHANGED', message: 'Export changed the member set.' };
+  }
+  return { status: 'VALID', manifest, bytes: output };
+}
+
+export function validateIndexBytes(bytes, options = {}) {
+  const parsed = decode(bytes, options);
+  return parsed.status
+    ? { ...parsed, errors: [parsed.message], warnings: [], subsetStatuses: {} }
+    : validateIndex(parsed.value, options);
+}
+
+function resolveSummary(col, options) {
+  const payloads = options.manifestPayloads ?? {};
+  if (!Object.hasOwn(payloads, col.manifestUri) || payloads[col.manifestUri] == null) {
+    return { status: 'UNVERIFIED', code: 'MANIFEST_UNAVAILABLE' };
+  }
+  const bytes = payloads[col.manifestUri];
+  if (!(bytes instanceof Uint8Array)) return { status: 'UNVERIFIED', code: 'RAW_BYTES_REQUIRED' };
+  if (tooLarge(bytes, options)) return limit('Manifest');
+  if (col.manifestSha256 && col.manifestSha256 !== '0x' + crypto.createHash('sha256').update(bytes).digest('hex')) {
+    return { status: 'INVALID', code: 'MANIFEST_SHA256_MISMATCH' };
+  }
+  const parsed = decode(bytes, options);
+  if (parsed.status) return parsed;
+  const doc = parsed.value;
+  const result = validateManifest(doc, options);
+  if (result.status !== 'VALID') return result;
+  if (result.setId !== col.setId || result.count !== col.count || doc.definition.type !== col.type) {
+    return { status: 'INVALID', code: 'SUMMARY_MISMATCH' };
+  }
+  return result;
+}
+
 /**
  * Stage A: Validate a Multi-Collection Index and compute local `subsetOf` statuses.
  * Missing parent setIds in lightweight/cross-referencing indexes degrade to `UNAVAILABLE`
  * rather than rejecting the index or child collection.
  */
 export function validateIndex(indexDoc, options = {}) {
-  if (!isPlainObject(indexDoc)) {
-    return { status: 'INVALID', errors: ['Index must be a JSON object.'], warnings: [], subsetStatuses: {} };
+  const problem = versionIssue(indexDoc);
+  if (problem) {
+    const errors = problem.status === 'INVALID' ? [problem.message] : [];
+    return { ...problem, errors, warnings: [], subsetStatuses: {}, manifestStatuses: {} };
   }
-  const extraIdx = hasOnlyKeys(indexDoc, INDEX_ALLOWED_KEYS);
-  if (extraIdx) {
-    return { status: 'INVALID', errors: [`Unknown index property: ${extraIdx}`], warnings: [], subsetStatuses: {} };
+  if (Array.isArray(indexDoc?.collections) && indexDoc.collections.length > (options.maxCollections ?? 1000)) {
+    return { ...limit('Index size'), errors: [], warnings: [], subsetStatuses: {} };
   }
-  for (const req of ['schemaVersion', 'name', 'updatedAt', 'collections']) {
-    if (!Object.hasOwn(indexDoc, req)) {
-      return { status: 'INVALID', errors: [`Missing required field: ${req}`], warnings: [], subsetStatuses: {} };
-    }
-  }
-  if (indexDoc.schemaVersion !== '1.0' || !Array.isArray(indexDoc.collections)) {
-    return { status: 'INVALID', errors: ['Invalid schemaVersion or collections array.'], warnings: [], subsetStatuses: {} };
+  if (!checkIndex(indexDoc)) {
+    const issue = checkIndex.errors[0];
+    return { status: 'INVALID', errors: [issue.instancePath + ' ' + issue.message], warnings: [], subsetStatuses: {} };
   }
 
   const errors = [];
@@ -695,19 +633,6 @@ export function validateIndex(indexDoc, options = {}) {
   const subsetStatuses = {};
 
   for (const col of indexDoc.collections) {
-    if (!isPlainObject(col)) {
-      errors.push('Each collection item must be an object.');
-      continue;
-    }
-    const extraItem = hasOnlyKeys(col, INDEX_ITEM_KEYS);
-    if (extraItem) {
-      errors.push(`Unknown collection item property: ${extraItem}`);
-      continue;
-    }
-    if (!HEX32_RE.test(col.setId) || !Number.isInteger(col.count) || col.count < 1 || (col.type !== 'rule' && col.type !== 'list')) {
-      errors.push(`Invalid collection summary for ${col.name ?? '(unnamed)'}`);
-      continue;
-    }
     if (bySetId.has(col.setId)) {
       errors.push(`Duplicate setId within single index: ${col.setId}`);
       continue;
@@ -742,8 +667,16 @@ export function validateIndex(indexDoc, options = {}) {
     return false;
   }
 
-  // Per-relation Stage A (and optional Stage B if resolvedEntries map supplied)
-  const resolvedEntries = options.resolvedEntries ?? {};
+  // Index validity covers the catalog only. Bind each source independently.
+  const manifestStatuses = {};
+  const verifySubsets = options.verifySubsets !== false;
+  const verified = new Map();
+  for (const col of indexDoc.collections) {
+    const result = resolveSummary(col, options);
+    manifestStatuses[col.setId] = { status: result.status, code: result.code };
+    if (verifySubsets && result.status === 'VALID') verified.set(col.setId, result.entries);
+    else if (result.status === 'INVALID') warnings.push(`${col.manifestUri}: ${result.code}`);
+  }
   for (const col of indexDoc.collections) {
     for (const parentId of col.subsetOf ?? []) {
       const key = `${col.setId}->${parentId}`;
@@ -767,17 +700,12 @@ export function validateIndex(indexDoc, options = {}) {
         warnings.push(`Non-proper subsetOf relation ${key}: count(${col.count}) >= count(${parent.count}).`);
         continue;
       }
-      if (
-        Object.hasOwn(resolvedEntries, col.setId) &&
-        Object.hasOwn(resolvedEntries, parentId) &&
-        Array.isArray(resolvedEntries[col.setId]) &&
-        Array.isArray(resolvedEntries[parentId])
-      ) {
-        const res = verifySubsetRelation(resolvedEntries[col.setId], resolvedEntries[parentId]);
+      if (verified.has(col.setId) && verified.has(parentId)) {
+        const res = verifySubsetRelation(verified.get(col.setId), verified.get(parentId));
         subsetStatuses[key] = res.status;
         if (res.status === 'INVALID') warnings.push(res.message);
       } else {
-        subsetStatuses[key] = 'DECLARED';
+        subsetStatuses[key] = verifySubsets && options.manifestPayloads ? 'UNAVAILABLE' : 'DECLARED';
       }
     }
   }
@@ -787,6 +715,7 @@ export function validateIndex(indexDoc, options = {}) {
     errors,
     warnings,
     subsetStatuses,
+    manifestStatuses,
     hasCycle: cycleFound,
   };
 }

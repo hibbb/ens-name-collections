@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "count": 4,
+  "setId": "0x8b6b72ff41748ea7b9bf4fe3104dedff60b8f199f43026e2f9a6a4f494111680",
+  "name": "Binary pairs",
+  "normalization": {
+    "standard": "ensip-15",
+    "unicode": "16.0.0"
+  },
+  "scope": {
+    "tlds": [
+      "eth"
+    ],
+    "labelDepth": 1
+  },
+  "definition": {
+    "type": "rule",
+    "labelConstraints": {
+      "alphabet": "01",
+      "minLength": 2,
+      "maxLength": 2
+    }
+  }
+}

@@ -21,3 +21,9 @@
 
 !/docs/
 !/docs/motivation.md
+
+!/package.json
+!/package-lock.json
+!/reference/validationInput.mjs
+!/examples/binary-pairs.list.json
+!/examples/binary-pairs.rule.json

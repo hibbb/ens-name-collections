@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "specRevision": "v0.2.3",
+  "specRevision": "v0.2.4",
   "domainTag": "ENS-NAME-COLLECTION-V1\n",
   "hashAlgorithm": "SHA-256 (FIPS 180-4)",
   "vectors": [
@@ -272,6 +272,99 @@
       "expectedSelfSupersededCode": "SELF_SUPERSEDED",
       "expectedUnusedExcludeStatus": "VALID",
       "expectedAnchoredMatchCount": 10
+    },
+      {
+        "id": "TV-18",
+        "kind": "schema-constraints",
+        "nameLength": 128,
+        "expectedInvalid": "INVALID"
+      },
+      {
+        "id": "TV-19",
+        "kind": "duplicate-keys",
+        "external": "[{\"name\":\"b.eth\",\"n\\u0061me\":\"a.eth\"}]",
+        "expectedCode": "INVALID_JSON"
+      },
+      {
+        "id": "TV-20",
+        "kind": "unicode-version",
+        "entry": "🫪.eth",
+        "expected16": "INVALID",
+        "expected17": "VALID"
+      },
+      {
+        "id": "TV-21",
+        "kind": "manifest-binding",
+        "expectedMismatch": "SUMMARY_MISMATCH",
+        "expectedDigest": "MANIFEST_SHA256_MISMATCH"
+      },
+      {
+        "id": "TV-22",
+        "kind": "minimal-list-and-rule",
+        "entries": [
+          "00.eth",
+          "01.eth",
+          "10.eth",
+          "11.eth"
+        ],
+        "expectedSetId": "0x8b6b72ff41748ea7b9bf4fe3104dedff60b8f199f43026e2f9a6a4f494111680"
+      },
+      {
+        "id": "TV-23",
+        "kind": "verified-list-export",
+        "missingEngine": "RE2_ENGINE_REQUIRED",
+        "missingHash": "KECCAK_REQUIRED"
+      },
+      {
+        "id": "TV-24",
+        "kind": "optional-inclusion-and-local-limits",
+        "deferred": "DECLARED",
+        "exceeded": "RESOURCE_LIMIT_EXCEEDED"
+      },
+    {
+      "id": "TV-25",
+      "kind": "version-dispatch",
+      "unsupported": [
+        "0.9",
+        "1.1",
+        "1.10",
+        "2.0"
+      ],
+      "malformed": [
+        null,
+        1,
+        true,
+        {},
+        [
+          "1.0"
+        ],
+        "",
+        "1",
+        "1.0.0",
+        "v1.0",
+        "1.00",
+        " 1.0",
+        "1.0\n"
+      ],
+      "expectedUnsupported": "UNVERIFIED",
+      "expectedMalformed": "INVALID"
+    },
+    {
+      "id": "TV-26",
+      "kind": "closed-schema-and-reference-isolation",
+      "unknownField": "displayColor",
+      "unknownPredicate": "prefix",
+      "expectedRelation": "UNAVAILABLE"
+    },
+    {
+      "id": "TV-27",
+      "kind": "lossless-snapshot",
+      "mixedDepth": [
+        "a.eth",
+        "b.a.eth"
+      ],
+      "expectedFailure": "OUT_OF_SCOPE",
+      "expectedVersion": "1.0"
     }
   ]
 }

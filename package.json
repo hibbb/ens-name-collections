@@ -1,0 +1,16 @@
+{
+  "name": "ens-name-collections",
+  "version": "0.2.4",
+  "private": true,
+  "scripts": {
+    "test": "node reference/verify-vectors.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1"
+  },
+  "devDependencies": {
+    "norm16": "npm:@adraffy/ens-normalize@1.11.0",
+    "norm17": "npm:@adraffy/ens-normalize@1.11.1"
+  }
+}
