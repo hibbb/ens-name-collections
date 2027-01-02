@@ -20,6 +20,7 @@
     },
     "publisher": {
       "type": "string",
+      "minLength": 1,
       "maxLength": 255
     },
     "updatedAt": {
@@ -70,6 +71,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 32
             }
           }

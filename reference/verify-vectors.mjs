@@ -30,6 +30,7 @@ for (const v of vectors) {
   assert.equal(result.status, v.expectedStatus, v.id + ' ' + v.scenario);
   assert.equal(result.code, v.expectedCode, v.id + ' ' + result.message);
   if (result.status === 'VALID') {
+    if (v.id === 'TV-36') assert.deepEqual(result.entries, ['\ufa11.eth', '😀.eth']);
     assert.equal(result.count, v.expectedCount ?? v.manifest.count);
     assert.equal(result.setId, v.expectedSetId ?? v.manifest.setId);
     assert.equal(result.entries.length, result.count);
@@ -55,6 +56,13 @@ assert.equal(validateManifest({ ...inline, entries: [...digits.slice(1), '1000.e
 
 // New documents cannot contain executable definitions, redundant scopes or derived identifiers.
 const mixed = JSON.parse(read('examples/mixed.collection.json'));
+for (const unicode of ['016.0.0', '16.00.0', '16.0.01']) {
+  const normalization = { standard: 'ensip-15', unicode };
+  assert.equal(validateManifest({ ...mixed, normalization }, {
+    normalizers: { [unicode]: normalize16 },
+  }).code, 'SCHEMA_VIOLATION');
+}
+assert.equal(validateManifest({ ...mixed, description: 'x', publisher: 'y', license: 'z' }).status, 'VALID');
 assert.deepEqual(validateManifest(mixed, options).entries, ['a.eth', 'b.a.eth', 'example.xyz']);
 for (const patch of [
   { definition: { type: 'rule' } }, { scope: { tlds: ['eth'], labelDepth: 1 } },
@@ -109,6 +117,8 @@ for (const [result, code] of [
   [validateIndexBytes(indexBytes, { maxBytes: 1 }), 'RESOURCE_LIMIT_EXCEEDED'],
   [validateIndex({ ...index, schemaVersion: '1.1' }), 'UNSUPPORTED_SCHEMA_VERSION'],
   [validateIndex({ ...index, schemaVersion: null }), 'INVALID_SCHEMA_VERSION'],
+  [validateIndex({ ...index, publisher: '' }), 'SCHEMA_VIOLATION'],
+  [validateIndex(one({ tags: [''] })), 'SCHEMA_VIOLATION'],
   ...[{ type: 'list' }, { subsetOf: [second.setId] }, { slug: 'x'.repeat(65) },
     { manifestUri: undefined }, { manifestUri: 'relative' }, { count: 0 }, { tags: ['x', 'x'] }]
     .map(patch => [validateIndex(one(patch)), 'SCHEMA_VIOLATION']),
@@ -117,6 +127,7 @@ for (const [result, code] of [
   assert.deepEqual(result.manifestStatuses, {});
 }
 assert.equal(validateIndex(one({ slug: 'x'.repeat(64) })).status, 'VALID');
+assert.equal(validateIndex({ ...one({ tags: ['x'] }), publisher: 'y' }).status, 'VALID');
 assert.equal(validateIndex(one({}), { manifestPayloads: {} }).manifestStatuses[first.setId].code, 'MANIFEST_UNAVAILABLE');
 const repeat = validateManifestBytes(manifestPayloads[second.manifestUri], options);
 const members = new Set(validateManifest(club, options).entries);

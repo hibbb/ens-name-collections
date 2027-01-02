@@ -64,7 +64,7 @@ The [manifest schema](../schemas/collection.schema.json) describes a single JSON
 | --- | --- |
 | `schemaVersion` | `"1.0"` after version selection in Section 2 |
 | `name` | Display string, 1–128 characters |
-| `normalization` | Object with exactly two required fields, `standard` equal to `"ensip-15"` and `unicode` a three-part decimal version string such as `"16.0.0"` |
+| `normalization` | Object with exactly two fields. `standard` MUST equal `"ensip-15"`. `unicode` MUST be a string of three dot-separated nonnegative decimal integers without leading zeros, such as `"16.0.0"` |
 | `count` | Positive integer giving the number of distinct members |
 | `setId` | Membership identifier defined in Section 4 |
 
@@ -75,7 +75,9 @@ The manifest MUST also provide exactly one of the following:
 
 For an external list, readers MUST verify the digest before UTF-8 decoding or JSON parsing. The digest covers the JSON file after any transport compression has been removed. A caller may supply the bytes directly. If unavailable, return `UNVERIFIED`. JSON formatting and entry order affect the byte digest. They do not affect membership.
 
-Optional metadata consists of `slug` (1–64 lowercase ASCII letters, digits and single separating hyphens), `description` (string up to 280 characters), `publisher` (string up to 255), `source`, `icon` and `homepage` (URIs), `license` (string up to 64), `updatedAt` (date-time), `deprecated` (boolean) and `supersededBy` (another `setId`). Publishers SHOULD document the source and license. A suggested successor MUST NOT point to the same set and does not imply deprecation or change membership.
+Optional metadata consists of `slug` (1–64 lowercase ASCII letters, digits and single separating hyphens), `description` (1–280 characters), `publisher` (1–255 characters), `source`, `icon` and `homepage` (URIs), `license` (1–64 characters), `updatedAt` (date-time), `deprecated` (boolean) and `supersededBy` (another `setId`). Publishers SHOULD document the source and license. A suggested successor MUST NOT point to the same set and does not imply deprecation or change membership.
+
+In manifests and indexes, `publisher` is for display only. Even an ENS name in this field provides no proof of control. `updatedAt` records the document update time. For historical collections, publishers SHOULD document the data source, inclusion criteria and snapshot cutoff (such as a chain and block number) in `description` or in material linked by `source`.
 
 ### 4. Deterministic identifier
 
@@ -103,20 +105,22 @@ Changing entry order, repeating entries, editing display metadata or moving a li
 An [index](../schemas/index.schema.json) lets applications discover manifests. Validating a single manifest does not require an index.
 
 * An index MUST have `schemaVersion`, `name` and `updatedAt` as defined above, and a `collections` array. It MAY have `publisher`.
-* Each item MUST have `setId`, `name`, `count` and a `manifestUri` URI. It MAY have `slug`, `manifestSha256` and `tags` (up to eight unique strings of at most 32 characters each). Field constraints are the same as for manifests. A `setId` MUST occur at most once per index.
+* Each item MUST have `setId`, `name`, `count` and a `manifestUri` URI. It MAY have `slug`, `manifestSha256` and `tags` (up to eight unique strings of 1–32 characters each). Field constraints are the same as for manifests. A `setId` MUST occur at most once per index.
 * A valid catalog alone does not verify its references. Before relying on an item, a reader MUST check any `manifestSha256` against the raw manifest bytes before parsing, validate the manifest, and match its verified `setId` and `count` to the item. A mismatch or invalid manifest invalidates that reference. An unavailable or unverified manifest leaves the reference unverified. Other references remain independent.
 
 Applications MUST compare the full 256-bit identifier and MUST NOT merge sets with different identifiers. They MAY reuse verified membership across sources with the same identifier. Publisher claims, licenses and trust decisions remain source-specific. Identical titles or slugs do not establish identity.
 
 ## Rationale
 
-**Publish the result once.** A developer can generate the 1,000 three-digit names locally. A historical collection may require event reconstruction and a dictionary may require editorial decisions. All three can share the same verification procedure. Publishing the names costs more bytes for regular sets, but readers can inspect and cache a snapshot without executing publisher logic.
+**Publish the result once.** A developer can generate the 1,000 three-digit names locally. A historical collection may require event reconstruction and a dictionary may require editorial decisions. All three can share the same verification procedure. Publishing the names costs more bytes for regular sets, but readers can inspect and cache a snapshot without executing publisher logic. A list need not reveal the rule that produced it.
 
 **Keep the count.** A catalog can show collection size before a download. Checking the distinct count detects an incorrect summary. Replacing a member can preserve the count, so only comparing counts is insufficient.
 
 **Derive relationships locally.** A reader can extract suffixes and depths, derive ENS hashes when resolving assets, and compare two verified lists for inclusion. For a three-digit collection, an application can independently generate its expected names and compare identifiers. This also checks a claim that a title alone cannot establish.
 
-**Use a fixed encoding.** Length prefixes make the byte sequence unambiguous. SHA-256 is widely available. Sorting and deduplication require storage, while the final digest can be streamed.
+**Keep presentation flexible.** Applications can store colors, banners and classifications outside the closed manifest, keyed by the full `setId`. Publisher-specific claims and endorsements also need source attribution.
+
+**Use a fixed encoding.** JSON canonicalization (RFC 8785) preserves array order. Membership requires deduplication and byte sorting, while file integrity requires the original bytes before parsing. Length prefixes make the byte sequence unambiguous. Web Crypto and many standard libraries provide SHA-256. Applications still use ENS hashing conventions for individual names. Sorting and deduplication require storage, while the final digest can be streamed.
 
 ### Relationship to existing ENSIPs
 
@@ -124,15 +128,18 @@ ENSIP-15 specifies normalization of individual names. This proposal identifies a
 
 ## Backwards Compatibility
 
-No changes to ENS contracts, registries or resolvers are required. Applications resolve current ownership, permissions and token IDs separately. Project releases, document versions, normalization data and the V1 membership encoding serve different purposes. Identical normalized member bytes under this encoding retain the same identifier. A future change to the membership encoding MUST use a different domain tag. A new document version alone does not require a new tag.
+No changes to ENS contracts, registries or resolvers are required. Applications resolve current ownership, permissions and token IDs separately. Project releases, document versions, normalization data and the V1 membership encoding serve different purposes. Identical normalized member bytes under this encoding retain the same identifier. A future change to the membership encoding MUST use a different domain tag. A new document version alone does not require a new tag. Future storage formats can preserve identifiers by reconstructing the same member set and applying the V1 encoding.
+
+If ENSIP-15 changes normalization semantics within a Unicode version, a future document version should distinguish the revised rules explicitly. Readers MUST NOT silently substitute different rules. If readers cannot identify or obtain the required rules, the result is `UNVERIFIED`.
 
 ## Security Considerations
 
 * A verified list can still omit qualifying names. For a historical collection, check the source, cutoff and inclusion criteria independently. Authenticate sources independently, compare full identifiers against trusted expectations, and check asset eligibility separately. A mutable URI, slug or truncated identifier is insufficient.
-* Treat external URIs as untrusted. Readers MUST bound bytes, array lengths, total work and memory, and return `UNVERIFIED` if a local limit prevents verification. Never allocate solely from a declared count.
+* Treat every URI as untrusted, even in a valid document. Applications MUST allow only schemes appropriate to each use. Never open `javascript:` or `file:` links from a document. Restrict image types and decoded sizes and prevent active content from executing. Server-side fetchers SHOULD block local and private network destinations and disable redirects or recheck every destination. If policy prevents obtaining required bytes, the affected manifest or reference remains `UNVERIFIED`.
+* Readers MUST bound bytes, array lengths, total work and memory, and return `UNVERIFIED` if a local limit prevents verification. Never allocate solely from a declared count.
 * Normalized names can still look alike. Display full names and distinguish membership from control of a parent or child name.
 
-## Appendix: Examples
+## Appendix A: Examples
 
 ### Inline list with mixed depths and suffixes
 

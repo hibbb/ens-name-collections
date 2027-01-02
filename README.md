@@ -1,6 +1,6 @@
 # ENS Name Collections
 
-**[Read the draft ENSIP](ensips/x.md)** · [Motivation and use cases](docs/motivation.md) · Ecosystem track · Draft v0.3.0 · Schema 1.0
+**[Read the draft ENSIP](ensips/x.md)** · [Motivation and use cases](docs/motivation.md) · Ecosystem track · Draft v0.3.1 · Schema 1.0
 
 An expiry monitor, a marketplace and an analytics dashboard may all track the same 1,000 three-digit `.eth` names. Registrations lapse and token IDs change. How can the three applications verify that they still cover exactly the same names?
 
@@ -24,6 +24,8 @@ npm test
 ```
 
 The [verification suite](reference/verify-vectors.mjs) checks the [test vectors](test-vectors/test-vectors.json), example files and JSON in the proposal without network requests.
+
+For an independent check of the V1 encoding, run `python3 reference/verify_set_id.py` with Python 3.8 or later. The [standard-library script](reference/verify_set_id.py) checks external file digests and recomputes counts and identifiers for positive fixtures, including a case where UTF-16 sorting gives the wrong order. It assumes normalized inputs and skips negative and unverified cases.
 
 ## Choose how to share the names
 
@@ -58,12 +60,18 @@ JS
 
 ## Integration notes
 
+- Use `validateManifestBytes` for untrusted input. The standalone `computeSetId` calculator assumes valid, normalized full names and cannot establish manifest validity.
+- Treat URIs as untrusted even after validation. Allow schemes by purpose, limit image content and size, and check network destinations and redirects before fetching. If required bytes are unavailable, leave the affected manifest or reference unverified.
 - Supply original UTF-8 JSON bytes as `Uint8Array` or Node.js `Buffer` to [the validator](reference/validateManifest.mjs). Object entry points assume strict parsing has already rejected duplicate keys. A file digest covers the JSON bytes, including any final newline.
 - For mixed Unicode versions, pass trusted functions in `normalizers: { '16.0.0': normalize16, '17.0.0': normalize17 }`. The table takes precedence. A single `normalize` callback requires one matching `supportedUnicodeVersions` entry. The built-in check covers only a restricted ASCII subset for Unicode 16.0.0.
 - Use the sorted, deduplicated `entries` only on `VALID`. An unsupported version, missing file or exceeded budget yields `UNVERIFIED`. Malformed input, unnormalized members and mismatches yield `INVALID`. Unknown fields are invalid in this draft. Earlier experimental formats are outside its scope.
 - For `validateIndexBytes`, key `manifestPayloads` and `externalPayloads` by their respective URIs. Check the catalog status first, then inspect `manifestStatuses[setId]` for each reference. Missing manifest bytes leave that reference unverified even when the catalog is valid.
 - The validator never fetches files. Local defaults are 32 MiB per file (`maxBytes`), 2 million entries per list before deduplication (`maxEntries`) and 1,000 items per index (`maxCollections`). Bound downloads and total work across documents separately.
 - Compare the full `setId`. A verified list establishes membership. Check publisher trust, category completeness and the current state of any asset separately.
+
+## Changes from v0.3.0
+
+Draft v0.3.1 keeps the proposed schema version `1.0` and the V1 membership encoding. It rejects leading zeros in any component of `normalization.unicode` and empty strings in `description`, `license`, either `publisher` field or individual tags. Omit unused fields and remove empty tags. Confirm the intended Unicode version before republishing. These metadata edits preserve `setId` for unchanged members, but indexes that pin `manifestSha256` need the updated file digest.
 
 ## Feedback
 

@@ -30,3 +30,4 @@
 !/package.json
 !/package-lock.json
 !/reference/validationInput.mjs
+!/reference/verify_set_id.py

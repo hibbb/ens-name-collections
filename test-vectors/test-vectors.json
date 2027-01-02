@@ -584,6 +584,104 @@
       },
       "expectedStatus": "INVALID",
       "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-36",
+      "scenario": "Unsigned UTF-8 order differs from UTF-16 order",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "😀.eth",
+          "\ufa11.eth"
+        ],
+        "setId": "0x3663a5d8f0dcd9711e475c1140a0cf826874e12787dc248ece9ef8d7df0d9cf7",
+        "count": 2
+      },
+      "expectedStatus": "VALID"
+    },
+    {
+      "id": "TV-37",
+      "scenario": "Leading zeros in Unicode version",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "016.00.00"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "count": 1
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-38",
+      "scenario": "Empty description",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "count": 1,
+        "description": ""
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-39",
+      "scenario": "Empty publisher",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "count": 1,
+        "publisher": ""
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
+    },
+    {
+      "id": "TV-40",
+      "scenario": "Empty license",
+      "manifest": {
+        "schemaVersion": "1.0",
+        "name": "Sample",
+        "normalization": {
+          "standard": "ensip-15",
+          "unicode": "16.0.0"
+        },
+        "entries": [
+          "a.eth"
+        ],
+        "setId": "0x5837db667a3dc6c29cf855655ea9b02b88dd316cc0618cee1f2cae59d902f64f",
+        "count": 1,
+        "license": ""
+      },
+      "expectedStatus": "INVALID",
+      "expectedCode": "SCHEMA_VIOLATION"
     }
   ]
 }

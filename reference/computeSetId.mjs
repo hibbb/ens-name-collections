@@ -35,6 +35,7 @@ export function identifyMembers(normalizedNames) {
       throw new Error(`Invalid entry string: ${JSON.stringify(name)}`);
     }
     const buf = Buffer.from(name, 'utf8');
+    if (buf.length > 0xffffffff) throw new RangeError('Name exceeds the V1 uint32 byte length.');
     if (buf.toString('utf8') !== name) throw new Error('Invalid Unicode scalar sequence.');
     uniqueMap.set(name, buf);
   }
